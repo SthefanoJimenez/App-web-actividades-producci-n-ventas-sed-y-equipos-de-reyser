@@ -1,0 +1,63 @@
+{% extends "layout_campo.html" %}
+{% block titulo %}Paso 5 · Validación{% endblock %}
+{% block volver %}<a href="{{ url_for('campo.detalle', id_actividad=act.id_actividad) }}" class="text-white fs-4"><i class="bi bi-arrow-left"></i></a>{% endblock %}
+{% block titulo_campo %}Validación y envío{% endblock %}
+{% block contenido %}
+{% include "partials/_pasos.html" %}
+{% if comp.completo %}
+  <div class="cabecera-validacion completa mb-3"><div class="d-flex gap-2 align-items-center">
+    <i class="bi bi-patch-check-fill fs-3"></i><div><div class="fw-bold">Registro completo</div>
+    <div class="small">Todos los requisitos de cierre están conformes. Puede enviarlo a revisión.</div></div></div></div>
+{% elif act.editable %}
+  <div class="cabecera-validacion pendiente mb-3"><div class="d-flex gap-2 align-items-center">
+    <i class="bi bi-exclamation-triangle-fill fs-3"></i><div><div class="fw-bold">Registro incompleto</div>
+    <div class="small">{{ comp.no_conformes|length }} requisito(s) obligatorio(s) no conforme(s). Complételos antes de dejar la subestación.</div></div></div></div>
+{% else %}
+  {% include "campo/_cabecera_act.html" %}
+{% endif %}
+
+<div class="card mb-3 overflow-hidden">
+  <div class="card-header">Lista de verificación (validada en el servidor)</div>
+  {% for r in comp.reglas %}
+    {% set ep = pasos[r.paso - 1][3] %}
+    <a href="{{ url_for(ep, id_actividad=act.id_actividad) }}" class="regla {% if not r.ok %}no{% endif %}">
+      {% if r.ok %}<i class="bi bi-check-circle-fill text-success"></i>{% else %}<i class="bi bi-x-circle-fill text-danger"></i>{% endif %}
+      <div class="flex-grow-1">
+        <div class="fw-semi">{{ r.elemento }} <span class="chip">{{ r.codigo }}</span></div>
+        <div class="small text-suave">{{ r.detalle }}</div>
+        {% if not r.ok and r.faltantes %}<ul class="small mb-0 ps-3 text-danger">{% for f in r.faltantes %}<li>{{ f }}</li>{% endfor %}</ul>{% endif %}
+      </div>
+      {% if not r.ok %}<span class="small text-suave">Paso {{ r.paso }} <i class="bi bi-chevron-right"></i></span>{% endif %}
+    </a>
+  {% endfor %}
+</div>
+
+{% if comp.completo %}
+<div class="card mb-3"><div class="card-body">
+  <div class="eyebrow mb-2">Resumen</div>
+  <div class="row g-2 mb-2">
+    {% for e in act.evidencias[:4] %}<div class="col-3"><img class="miniatura" src="{{ url_for('main.archivo_evidencia', id_evidencia=e.id_evidencia) }}" alt="{{ e.tipo.nombre }}"></div>{% endfor %}
+  </div>
+  <dl class="row dl-rs mb-0 small">
+    <dt class="col-6">Inicio · término</dt><dd class="col-6">{{ act.fecha_inicio|hora }} – {{ act.fecha_fin|hora }} ({{ act.duracion_horas }} h)</dd>
+    <dt class="col-6">Mediciones</dt><dd class="col-6">{{ act.mediciones|length }} parámetros</dd>
+    <dt class="col-6">Materiales</dt><dd class="col-6">{{ act.materiales|length }} ítems</dd>
+    <dt class="col-6">Responsable en campo</dt><dd class="col-6">{{ current_user.nombre_corto }} · {{ act.orden.cuadrilla }}</dd>
+  </dl>
+</div></div>
+{% endif %}
+
+{% if act.editable %}
+<form method="post" action="{{ url_for('campo.enviar', id_actividad=act.id_actividad) }}"
+      data-confirmar="Una vez enviado, el registro pasa a revisión del jefe de área y ya no podrá modificarse. ¿Enviar?">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="barra-accion d-grid gap-2">
+    <button class="btn btn-primary btn-campo" {% if not comp.completo %}disabled{% endif %}>
+      <i class="bi bi-send-check"></i> Enviar a revisión</button>
+    {% if not comp.completo %}
+      <a href="{{ url_for('campo.bandeja', tab='registro') }}" class="btn btn-outline-primary btn-campo"><i class="bi bi-save"></i> Guardar como borrador y salir</a>
+    {% endif %}
+  </div>
+</form>
+{% endif %}
+{% endblock %}

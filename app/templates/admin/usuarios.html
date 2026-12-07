@@ -1,0 +1,35 @@
+{% extends "layout_escritorio.html" %}
+{% block titulo %}Usuarios y perfiles{% endblock %}
+{% block contenido %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3 encabezado-pagina">
+  <div><h1>Usuarios y perfiles</h1><p>{{ total }} usuarios registrados · {{ roles|length }} perfiles definidos</p></div>
+  <a href="{{ url_for('admin.usuario_form') }}" class="btn btn-primary btn-sm"><i class="bi bi-person-plus"></i> Nuevo usuario</a>
+</div>
+<div class="card">
+  <div class="card-header"><form class="row g-2" method="get">
+    <div class="col-md-4"><input name="q" value="{{ texto }}" class="form-control form-control-sm" placeholder="Nombre, DNI, usuario o correo"></div>
+    <div class="col-md-3"><select name="rol" class="form-select form-select-sm" onchange="this.form.submit()"><option value="">Todos los perfiles</option>
+      {% for r in roles %}<option value="{{ r.id_rol }}" {% if r.id_rol == f_rol %}selected{% endif %}>{{ r.etiqueta }} ({{ conteo_rol.get(r.id_rol, 0) }})</option>{% endfor %}</select></div>
+    <div class="col-md-3"><select name="estado" class="form-select form-select-sm" onchange="this.form.submit()"><option value="">Todos los estados</option>
+      <option value="1" {% if f_estado == '1' %}selected{% endif %}>Activos ({{ conteo_estado.get(true, 0) }})</option>
+      <option value="0" {% if f_estado == '0' %}selected{% endif %}>Inactivos ({{ conteo_estado.get(false, 0) }})</option></select></div>
+    <div class="col-md-2"><button class="btn btn-sm btn-outline-primary w-100"><i class="bi bi-search"></i> Buscar</button></div>
+  </form></div>
+  <div class="table-responsive"><table class="table table-rs">
+    <thead><tr><th>Usuario</th><th>DNI</th><th>Correo</th><th>Perfil</th><th>Cuadrilla</th><th>Último acceso</th><th>Estado</th><th></th></tr></thead>
+    <tbody>{% for u in lista %}
+      <tr><td><div class="d-flex gap-2 align-items-center"><span class="avatar">{{ u.iniciales }}</span>
+        <div><div class="fw-semi">{{ u.nombre_completo }}</div><div class="small text-suave">{{ u.usuario }}{% if u.matricula %} · {{ u.matricula }}{% endif %}</div></div></div></td>
+        <td class="mono">{{ u.dni }}</td><td class="small">{{ u.correo or '—' }}</td><td><span class="chip">{{ u.rol.etiqueta }}</span></td>
+        <td>{{ u.cuadrilla.codigo if u.cuadrilla else '—' }}</td><td class="small">{{ u.ultimo_acceso|fechahora }}</td>
+        <td>{% if u.estado %}<span class="badge-estado badge-success">Activo</span>{% else %}<span class="badge-estado badge-secondary">Inactivo</span>{% endif %}</td>
+        <td class="text-end text-nowrap"><a href="{{ url_for('admin.usuario_form', id_usuario=u.id_usuario) }}" class="btn btn-sm btn-outline-primary" title="Editar"><i class="bi bi-pencil"></i></a>
+          {% if u.id_usuario != current_user.id_usuario %}
+          <form method="post" action="{{ url_for('admin.usuario_estado', id_usuario=u.id_usuario) }}" class="d-inline" data-confirmar="¿{{ 'Desactivar' if u.estado else 'Activar' }} a {{ u.nombre_completo }}?">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-sm {{ 'btn-outline-danger' if u.estado else 'btn-outline-success' }}" title="{{ 'Desactivar' if u.estado else 'Activar' }}"><i class="bi bi-{{ 'person-slash' if u.estado else 'person-check' }}"></i></button></form>
+          {% endif %}</td></tr>
+    {% else %}<tr><td colspan="8" class="text-center text-suave py-4">Sin resultados.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+{% endblock %}

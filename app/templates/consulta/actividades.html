@@ -1,0 +1,50 @@
+{% extends "layout_escritorio.html" %}
+{% from "partials/_macros.html" import paginacion %}
+{% block titulo %}Consulta de actividades{% endblock %}
+{% block contenido %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3 encabezado-pagina">
+  <div><h1>Consulta de actividades</h1><p>Encuentre una intervención y sus evidencias sin recorrer carpetas.</p></div>
+  <a class="btn btn-outline-primary btn-sm" href="{{ url_for('consulta.exportar_csv', **request.args) }}"><i class="bi bi-filetype-csv"></i> Exportar resultado</a>
+</div>
+<div class="card mb-3"><div class="card-body">
+  <form method="get" class="row g-2">
+    <div class="col-6 col-md-2"><label class="form-label small">Desde</label><input type="date" name="desde" class="form-control form-control-sm" value="{{ f.desde or '' }}"></div>
+    <div class="col-6 col-md-2"><label class="form-label small">Hasta</label><input type="date" name="hasta" class="form-control form-control-sm" value="{{ f.hasta or '' }}"></div>
+    <div class="col-md-3"><label class="form-label small">Subestación</label><select name="subestacion" class="form-select form-select-sm">
+      <option value="">Todas</option>{% for s in subestaciones %}<option value="{{ s.id_subestacion }}" {% if s.id_subestacion == f.subestacion %}selected{% endif %}>{{ s.codigo }} · {{ s.denominacion }}</option>{% endfor %}</select></div>
+    <div class="col-md-2"><label class="form-label small">Sector</label><select name="sector" class="form-select form-select-sm">
+      <option value="">Todos</option>{% for s in sectores %}<option value="{{ s.id_sector }}" {% if s.id_sector == f.sector %}selected{% endif %}>{{ s.nombre }}</option>{% endfor %}</select></div>
+    <div class="col-md-3"><label class="form-label small">Tipo de trabajo</label><select name="tipo" class="form-select form-select-sm">
+      <option value="">Todos</option>{% for t in tipos %}<option value="{{ t.id_tipo_trabajo }}" {% if t.id_tipo_trabajo == f.tipo %}selected{% endif %}>{{ t.nombre }}</option>{% endfor %}</select></div>
+    {% if current_user.rol.nombre != 'TECNICO_CAMPO' %}
+    <div class="col-md-2"><label class="form-label small">Cuadrilla</label><select name="cuadrilla" class="form-select form-select-sm">
+      <option value="">Todas</option>{% for c in cuadrillas %}<option value="{{ c.id_cuadrilla }}" {% if c.id_cuadrilla == f.cuadrilla %}selected{% endif %}>{{ c.codigo }}</option>{% endfor %}</select></div>
+    <div class="col-md-3"><label class="form-label small">Técnico que registró</label><select name="tecnico" class="form-select form-select-sm">
+      <option value="">Todos</option>{% for u in tecnicos %}<option value="{{ u.id_usuario }}" {% if u.id_usuario == f.tecnico %}selected{% endif %}>{{ u.apellidos }}, {{ u.nombres }}</option>{% endfor %}</select></div>
+    {% endif %}
+    <div class="col-md-2"><label class="form-label small">Estado</label><select name="estado" class="form-select form-select-sm">
+      <option value="">Todos</option>{% for k, v in estados.items() %}<option value="{{ k }}" {% if k == f.estado %}selected{% endif %}>{{ v[0] }}</option>{% endfor %}</select></div>
+    <div class="col-md-3"><label class="form-label small">Texto</label><input name="texto" class="form-control form-control-sm" value="{{ f.texto }}" placeholder="Orden, SED o descripción"></div>
+    <div class="col-md-2 d-flex align-items-end gap-2"><button class="btn btn-primary btn-sm flex-grow-1"><i class="bi bi-funnel"></i> Filtrar</button>
+      <a href="{{ url_for('consulta.actividades') }}" class="btn btn-outline-secondary btn-sm" title="Limpiar"><i class="bi bi-x-lg"></i></a></div>
+  </form>
+</div></div>
+<div class="card">
+  <div class="card-header">{{ pag.total }} actividad(es)</div>
+  <div class="table-responsive"><table class="table table-rs">
+    <thead><tr><th>Orden</th><th>Fecha</th><th>Subestación</th><th>Sector</th><th>Tipo de trabajo</th><th>Cuadrilla</th><th>Técnico</th><th class="text-center">Fotos</th><th>Estado</th><th></th></tr></thead>
+    <tbody>
+    {% for a in pag.items %}
+      <tr>
+        <td class="fw-semi">{{ a.orden.numero }}</td><td class="small">{{ a.orden.fecha_programada|fecha }}</td>
+        <td>{{ a.subestacion.codigo }}<div class="small text-suave">{{ a.subestacion.denominacion }}</div></td>
+        <td class="small">{{ a.subestacion.sector }}</td><td class="small">{{ a.orden.tipo_trabajo.nombre }}</td>
+        <td>{{ a.orden.cuadrilla.codigo if a.orden.cuadrilla else '—' }}</td><td class="small">{{ a.registrador.nombre_corto }}</td>
+        <td class="text-center">{{ a.evidencias|length }}</td><td>{{ a.estado|estado_act }}</td>
+        <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{{ url_for('consulta.ficha', id_actividad=a.id_actividad) }}">Abrir ficha</a></td>
+      </tr>
+    {% else %}<tr><td colspan="10" class="text-center text-suave py-4">No se encontraron actividades con esos filtros.</td></tr>{% endfor %}
+    </tbody></table></div>
+  {{ paginacion(pag, 'consulta.actividades') }}
+</div>
+{% endblock %}

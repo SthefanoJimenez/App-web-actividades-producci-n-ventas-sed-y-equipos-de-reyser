@@ -1,0 +1,39 @@
+{% extends "layout_campo.html" %}
+{% block titulo %}Mis actividades{% endblock %}
+{% block titulo_campo %}Actividades asignadas{% endblock %}
+{% block contenido %}
+<ul class="nav nav-pills nav-fill bg-white rounded-3 p-1 mb-3 small border">
+  {% for clave, texto in [('asignadas','Asignadas'),('registro','En registro'),('observadas','Observadas'),('enviadas','Enviadas')] %}
+  <li class="nav-item"><a class="nav-link py-2 {% if tab == clave %}active bg-navy{% endif %}" href="{{ url_for('campo.bandeja', tab=clave) }}">
+    {{ texto }} <span class="badge {% if clave == 'observadas' and grupos[clave] %}text-bg-danger{% else %}text-bg-light{% endif %}">{{ grupos[clave]|length }}</span></a></li>
+  {% endfor %}
+</ul>
+
+{% for om, a in grupos[tab] %}
+  {% set c = comp.get(a.id_actividad) if a else None %}
+  {% set destino = url_for('campo.detalle', id_actividad=a.id_actividad) if a else url_for('campo.orden', id_om=om.id_om) %}
+  <a class="tarjeta-orden {% if a and a.estado == 'OBSERVADO' %}observada{% endif %}" href="{{ destino }}">
+    <div class="d-flex justify-content-between align-items-start mb-1">
+      <span class="eyebrow">{{ om.numero }}</span>
+      {% if a %}{{ a.estado|estado_act }}{% else %}<span class="badge-estado badge-primary">Asignada</span>{% endif %}
+    </div>
+    <div class="fw-bold fs-6">{{ om.subestacion.codigo }} · {{ om.subestacion.denominacion }}</div>
+    <div class="small text-suave mb-2">{{ om.subestacion.potencia_kva|num(0) }} kVA · {{ om.subestacion.sector }} · {{ om.tipo_trabajo.nombre }}</div>
+    <div class="small"><i class="bi bi-calendar-event"></i> {{ om.fecha_programada|fecha }} {% if om.turno %}· {{ om.turno }}{% endif %}</div>
+    {% if c %}
+      {% set n_ok = namespace(v=0) %}{% for p in [1,2,3,4] %}{% if c.paso_ok(p) %}{% set n_ok.v = n_ok.v + 1 %}{% endif %}{% endfor %}
+      <div class="d-flex justify-content-between small mt-2"><span>Avance del registro</span><span class="fw-semi">{{ n_ok.v }}/4 pasos</span></div>
+      <div class="progress mt-1"><div class="progress-bar" style="width: {{ n_ok.v * 25 }}%"></div></div>
+      {% if a.estado == 'OBSERVADO' and a.observacion_pendiente %}
+        <div class="aviso aviso-error mt-2 small"><i class="bi bi-chat-left-text"></i>
+          <div><b>{{ a.observacion_pendiente.tipo.nombre }}:</b> {{ a.observacion_pendiente.descripcion }}</div></div>
+        <span class="btn btn-danger btn-sm w-100 mt-2">Subsanar observación</span>
+      {% endif %}
+    {% elif a %}
+      <div class="small text-suave mt-2">Enviado {{ a.fecha_envio|fechahora }}</div>
+    {% endif %}
+  </a>
+{% else %}
+  <div class="text-center text-suave py-5"><i class="bi bi-inbox fs-1 d-block mb-2"></i>No hay actividades en esta bandeja.</div>
+{% endfor %}
+{% endblock %}

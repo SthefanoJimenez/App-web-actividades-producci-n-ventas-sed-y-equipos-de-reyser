@@ -1,0 +1,39 @@
+{% macro kpi(etiqueta, valor, icono, clase='', pie='') -%}
+<div class="card kpi {{ clase }}">
+  <div class="etq"><span>{{ etiqueta }}</span><i class="bi bi-{{ icono }}"></i></div>
+  <div class="val">{{ valor }}</div>
+  {% if pie %}<div class="pie text-suave">{{ pie }}</div>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro paginacion(pag, endpoint) -%}
+{% if pag.pages > 1 %}
+<nav class="d-flex justify-content-between align-items-center px-3 py-2 border-top small">
+  <span class="text-suave">Mostrando {{ (pag.page-1)*pag.per_page + 1 }}–{{ [pag.page*pag.per_page, pag.total]|min }} de {{ pag.total }}</span>
+  <ul class="pagination pagination-sm mb-0">
+    {% set args = request.args.to_dict() %}
+    <li class="page-item {% if not pag.has_prev %}disabled{% endif %}">
+      {% set _ = args.update({'page': pag.prev_num or 1}) %}<a class="page-link" href="{{ url_for(endpoint, **args) }}">‹</a></li>
+    {% for p in pag.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+      {% if p %}{% set _ = args.update({'page': p}) %}
+      <li class="page-item {% if p == pag.page %}active{% endif %}"><a class="page-link" href="{{ url_for(endpoint, **args) }}">{{ p }}</a></li>
+      {% else %}<li class="page-item disabled"><span class="page-link">…</span></li>{% endif %}
+    {% endfor %}
+    <li class="page-item {% if not pag.has_next %}disabled{% endif %}">
+      {% set _ = args.update({'page': pag.next_num or pag.pages}) %}<a class="page-link" href="{{ url_for(endpoint, **args) }}">›</a></li>
+  </ul>
+</nav>
+{% endif %}
+{%- endmacro %}
+
+{% macro selector_periodo(periodo, endpoint, extra={}) -%}
+<form method="get" action="{{ url_for(endpoint) }}" class="d-flex gap-2 align-items-center">
+  {% for k, v in extra.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+  <i class="bi bi-calendar3 text-suave"></i>
+  <select name="periodo" class="form-select form-select-sm" onchange="this.form.submit()" style="min-width:170px">
+    {% set lista = periodos_menu(18) %}
+    {% if periodo not in lista %}<option value="{{ periodo }}" selected>{{ periodo|periodo }}</option>{% endif %}
+    {% for p in lista %}<option value="{{ p }}" {% if p == periodo %}selected{% endif %}>{{ p|periodo }}</option>{% endfor %}
+  </select>
+</form>
+{%- endmacro %}

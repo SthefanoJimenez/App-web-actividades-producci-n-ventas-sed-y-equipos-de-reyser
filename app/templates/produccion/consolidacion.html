@@ -1,0 +1,49 @@
+{% extends "layout_escritorio.html" %}
+{% from "partials/_macros.html" import selector_periodo %}
+{% block titulo %}Consolidación{% endblock %}
+{% block contenido %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3 encabezado-pagina">
+  <div><h1>Consolidación del expediente</h1><p>Agrupe las actividades aprobadas y valorizadas del periodo en un expediente para el cliente.</p></div>
+  {{ selector_periodo(periodo, 'produccion.consolidacion') }}
+</div>
+{% if bloqueo %}
+  <div class="aviso aviso-info mb-3"><i class="bi bi-lock"></i><div>El periodo {{ periodo|periodo }} ya fue presentado al cliente en
+    <a href="{{ url_for('produccion.expediente', id_expediente=bloqueo.id_expediente) }}">{{ bloqueo.codigo }}</a> y no admite nuevas actividades (RN-11).</div></div>
+{% elif generado %}
+  <div class="aviso aviso-alerta mb-3"><i class="bi bi-folder2-open"></i><div>Las actividades seleccionadas se añadirán al expediente en consolidación
+    <a href="{{ url_for('produccion.expediente', id_expediente=generado.id_expediente) }}">{{ generado.codigo }}</a> ({{ generado.actividades|length }} actividades, {{ generado.importe_total|soles }}).</div></div>
+{% endif %}
+<form method="post" data-confirmar="Las actividades consolidadas quedan cerradas y no podrán modificarse ni retirarse (ES-05). ¿Continuar?">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="periodo" value="{{ periodo }}">
+  <div class="card">
+    <div class="table-responsive"><table class="table table-rs">
+      <thead><tr><th style="width:36px"><input type="checkbox" class="form-check-input" data-marcar-todos=".chk-act" {% if bloqueo %}disabled{% endif %}></th>
+        <th>Orden</th><th>Subestación</th><th>Fecha de cierre</th><th class="text-end">Importe</th><th>Estado</th></tr></thead>
+      <tbody>
+      {% for a, motivo in filas %}
+        <tr class="{% if motivo %}text-suave{% endif %}">
+          <td><input type="checkbox" class="form-check-input chk-act" name="actividades" value="{{ a.id_actividad }}" {% if motivo or bloqueo %}disabled{% else %}checked{% endif %}></td>
+          <td class="fw-semi">{{ a.orden.numero }}</td>
+          <td>{{ a.subestacion.codigo }} <span class="small">· {{ a.subestacion.denominacion }}</span></td>
+          <td class="small">{{ (a.fecha_fin or a.fecha_inicio)|fecha }}</td>
+          <td class="text-end">{{ a.importe_total|soles }}</td>
+          <td>{% if motivo %}<span class="badge-estado badge-danger">Excluida</span><div class="small">{{ motivo }}</div>{% else %}<span class="badge-estado badge-success">Conforme</span>{% endif %}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="6" class="text-center text-suave py-4">No hay actividades pendientes de consolidar en {{ periodo|periodo }}.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    <div class="card-body border-top d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <div><span class="text-suave">Actividades conformes:</span> <b>{{ n_incluibles }}</b> · <span class="text-suave">Importe acumulado:</span> <b class="fs-5">{{ total_incluible|soles }}</b></div>
+      <button class="btn btn-primary" {% if bloqueo or not n_incluibles %}disabled{% endif %}><i class="bi bi-collection"></i> Consolidar</button>
+    </div>
+  </div>
+</form>
+{% if expedientes %}
+<div class="card mt-3"><div class="card-header">Expedientes del periodo</div>
+  <ul class="list-group list-group-flush">{% for e in expedientes %}
+    <li class="list-group-item d-flex justify-content-between align-items-center"><a href="{{ url_for('produccion.expediente', id_expediente=e.id_expediente) }}" class="fw-semi">{{ e.codigo }}</a>
+      <span>{{ e.actividades|length }} act. · {{ e.importe_total|soles }} {{ e.estado|estado_exp }}</span></li>{% endfor %}</ul></div>
+{% endif %}
+{% endblock %}

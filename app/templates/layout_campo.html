@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block body_class %}campo{% endblock %}
+{% block cuerpo %}
+<div class="campo-wrap">
+  <header class="campo-top">
+    <div class="estado-red"><span><i class="bi bi-broadcast"></i> <span data-estado-red>En línea</span></span>
+      <span>{{ cfg.SEDE|upper }}</span></div>
+    <div class="d-flex align-items-center gap-2">
+      {% block volver %}{% endblock %}
+      <div class="flex-grow-1 lh-sm">
+        <div class="app">{% block titulo_campo %}Registro SED y Equipos{% endblock %}</div>
+        <div class="small" style="color:#b9cbe3">{{ current_user.nombre_completo }} · {{ current_user.cuadrilla or 'Sin cuadrilla' }}</div>
+      </div>
+      <div class="dropdown">
+        <button class="avatar border-0" data-bs-toggle="dropdown" aria-label="Cuenta">{{ current_user.iniciales }}</button>
+        <ul class="dropdown-menu dropdown-menu-end">
+          <li><span class="dropdown-item-text small text-suave">{{ current_user.cargo or current_user.rol.etiqueta }}</span></li>
+          <li><a class="dropdown-item" href="{{ url_for('auth.cambiar_clave') }}"><i class="bi bi-key"></i> Cambiar contraseña</a></li>
+          <li><hr class="dropdown-divider"></li>
+          <li><form method="post" action="{{ url_for('auth.logout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="dropdown-item text-danger"><i class="bi bi-box-arrow-left"></i> Cerrar sesión</button></form></li>
+        </ul>
+      </div>
+    </div>
+  </header>
+  <main class="campo-cont">
+    {% include "partials/_flash.html" %}
+    {% block contenido %}{% endblock %}
+  </main>
+</div>
+<nav class="campo-nav">
+  {% set ep = request.endpoint or '' %}
+  <a href="{{ url_for('campo.menu') }}" class="{% if ep == 'campo.menu' %}active{% endif %}"><i class="bi bi-house"></i>Inicio</a>
+  <a href="{{ url_for('campo.bandeja') }}" class="{% if ep in ['campo.bandeja','campo.orden'] or 'paso' in ep or ep == 'campo.detalle' %}active{% endif %}"><i class="bi bi-clipboard-check"></i>Actividades</a>
+  <a href="{{ url_for('campo.bandeja', tab='observadas') }}"><i class="bi bi-exclamation-triangle"></i>Observadas</a>
+  <a href="{{ url_for('campo.evidencias') }}" class="{% if ep == 'campo.evidencias' %}active{% endif %}"><i class="bi bi-images"></i>Evidencias</a>
+</nav>
+{% endblock %}

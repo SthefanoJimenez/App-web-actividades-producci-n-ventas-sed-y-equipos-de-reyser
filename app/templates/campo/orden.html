@@ -1,0 +1,33 @@
+{% extends "layout_campo.html" %}
+{% block titulo %}{{ om.numero }}{% endblock %}
+{% block volver %}<a href="{{ url_for('campo.bandeja') }}" class="text-white fs-4"><i class="bi bi-arrow-left"></i></a>{% endblock %}
+{% block titulo_campo %}{{ om.numero }}{% endblock %}
+{% block contenido %}
+<div class="card mb-3"><div class="card-body">
+  <div class="eyebrow mb-1">Datos de la orden</div>
+  <h2 class="h5 fw-bold mb-3">{{ om.subestacion.codigo }} · {{ om.subestacion.denominacion }}</h2>
+  <dl class="row dl-rs mb-0">
+    <dt class="col-6">Potencia</dt><dd class="col-6">{{ om.subestacion.potencia_kva|num(0) }} kVA</dd>
+    <dt class="col-6">Sector</dt><dd class="col-6">{{ om.subestacion.sector }}</dd>
+    <dt class="col-12">Dirección</dt><dd class="col-12">{{ om.subestacion.direccion or '—' }}</dd>
+    <dt class="col-12">Tipo de trabajo</dt><dd class="col-12">{{ om.tipo_trabajo.nombre }}</dd>
+    <dt class="col-6">Fecha programada</dt><dd class="col-6">{{ om.fecha_programada|fecha }}</dd>
+    <dt class="col-6">Ventana</dt><dd class="col-6">{{ om.turno or '—' }}</dd>
+    <dt class="col-12">Cuadrilla</dt><dd class="col-12">{{ om.cuadrilla }} · {{ om.cuadrilla.integrantes_activos|length }} integrantes habilitados</dd>
+    {% if om.indicaciones %}<dt class="col-12">Indicaciones</dt><dd class="col-12 fw-normal">{{ om.indicaciones }}</dd>{% endif %}
+  </dl>
+</div></div>
+<div class="card mb-3"><div class="card-body">
+  <div class="eyebrow mb-2">Pasos del registro</div>
+  {% for n, nombre, desc, _ in pasos %}
+    <div class="d-flex gap-3 py-2 {% if not loop.last %}border-bottom{% endif %}">
+      <span class="avatar" style="background:#eef1f5;color:#5d6b7e">{{ n }}</span>
+      <div><div class="fw-semi">{{ nombre }}</div><div class="small text-suave">{{ desc }}</div></div>
+    </div>
+  {% endfor %}
+</div></div>
+<form method="post" action="{{ url_for('campo.iniciar', id_om=om.id_om) }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button class="btn btn-primary w-100 btn-campo"><i class="bi bi-play-fill"></i> Iniciar registro en campo</button>
+</form>
+{% endblock %}

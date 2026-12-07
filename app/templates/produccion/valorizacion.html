@@ -1,0 +1,82 @@
+{% extends "layout_escritorio.html" %}
+{% from "partials/_macros.html" import selector_periodo %}
+{% block titulo %}Valorización{% endblock %}
+{% block contenido %}
+<div class="row g-3 mb-3 align-items-stretch">
+  <div class="col-lg-8 encabezado-pagina">
+    <h1>Valorización del periodo</h1>
+    <p>Aplicación de partidas contractuales y metrado a las actividades aprobadas (RN-10).</p>
+    <div class="d-flex flex-wrap gap-2 mt-2">{{ selector_periodo(periodo, 'produccion.valorizacion', {'filtro': filtro}) }}
+      {% if cfg.CONTRATO %}<span class="chip align-self-center">Contrato {{ cfg.CONTRATO }}</span>{% endif %}</div>
+  </div>
+  <div class="col-lg-4"><div class="card kpi">
+    <div class="etq"><span>Total valorizado</span><i class="bi bi-wallet2"></i></div>
+    <div class="val">{{ total|soles }}</div>
+    <div class="pie"><span class="badge-estado badge-success">{{ n_valorizadas }} de {{ n_total }} actividades procesadas</span>
+      {% if n_total %}<span class="float-end text-suave">{{ (n_valorizadas / n_total * 100)|round(1) }} %</span>{% endif %}</div>
+  </div></div>
+</div>
+{% if bloqueo %}<div class="aviso aviso-info mb-3"><i class="bi bi-lock"></i><div>El periodo fue presentado al cliente en {{ bloqueo.codigo }}; no admite nuevas actividades (RN-11).</div></div>{% endif %}
+<div class="card">
+  <div class="card-header d-flex flex-wrap gap-2 justify-content-between align-items-center">
+    <div class="btn-group btn-group-sm">
+      {% for k, t in [('todas','Todas'),('valorizadas','Valorizadas'),('pendientes','Pendientes')] %}
+        <a href="{{ url_for('produccion.valorizacion', periodo=periodo, filtro=k) }}" class="btn {{ 'btn-primary' if filtro == k else 'btn-outline-primary' }}">{{ t }}</a>{% endfor %}
+    </div>
+    <a href="{{ url_for('produccion.consolidacion', periodo=periodo) }}" class="btn btn-sm btn-primary">Enviar a consolidación <i class="bi bi-arrow-right"></i></a>
+  </div>
+  <div class="table-responsive"><table class="table table-rs">
+    <thead><tr><th>Orden</th><th>Subestación</th><th>Trabajo ejecutado</th><th style="min-width:330px">Partida aplicada</th><th class="text-end">Metrado</th><th class="text-end">P. unit.</th><th class="text-end">Importe</th></tr></thead>
+    <tbody>
+    {% for a in acts %}
+      {% set editable = a.estado == 'APROBADO' %}
+      {% for p in a.partidas %}
+        <tr id="{{ 'act-' ~ a.id_actividad if loop.first }}">
+          {% if loop.first %}<td rowspan="{{ a.partidas|length + (1 if editable else 0) }}" class="fw-semi">{{ a.orden.numero }}<div>{{ a.estado|estado_act }}</div></td>
+            <td rowspan="{{ a.partidas|length + (1 if editable else 0) }}">{{ a.subestacion.codigo }}<div class="small text-suave">{{ a.subestacion.denominacion }}</div></td>
+            <td rowspan="{{ a.partidas|length + (1 if editable else 0) }}" class="small">{{ a.orden.tipo_trabajo.nombre }}</td>{% endif %}
+          <td class="small"><span class="mono">{{ p.partida.codigo }}</span> {{ p.partida.descripcion }}</td>
+          <td class="text-end">
+            {% if editable %}
+            <form method="post" action="{{ url_for('produccion.valorizacion_editar', id_ap=p.id_actividad_partida) }}" class="d-flex gap-1 justify-content-end">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="periodo" value="{{ periodo }}">
+              <input name="metrado" type="number" step="0.01" min="0.01" value="{{ p.metrado }}" class="form-control form-control-sm text-end" style="width:85px">
+              <button class="btn btn-sm btn-outline-primary" name="accion" value="guardar" title="Guardar"><i class="bi bi-check-lg"></i></button>
+              <button class="btn btn-sm btn-outline-danger" name="accion" value="eliminar" title="Quitar"><i class="bi bi-x-lg"></i></button>
+            </form>
+            {% else %}{{ p.metrado|num }} {{ p.partida.unidad.codigo }}{% endif %}
+          </td>
+          <td class="text-end small">{{ p.precio_unitario_aplicado|soles }}</td>
+          <td class="text-end fw-semi">{{ p.importe|soles }}</td>
+        </tr>
+      {% endfor %}
+      {% if editable %}
+        <tr id="{{ 'act-' ~ a.id_actividad if not a.partidas }}" class="{% if not a.partidas %}fila-alerta{% endif %}">
+          {% if not a.partidas %}<td class="fw-semi text-warning-emphasis">{{ a.orden.numero }}<div>{{ a.estado|estado_act }}</div></td>
+            <td>{{ a.subestacion.codigo }}<div class="small text-suave">{{ a.subestacion.denominacion }}</div></td>
+            <td class="small">{{ a.orden.tipo_trabajo.nombre }}</td>{% endif %}
+          <td colspan="4">
+            <form method="post" action="{{ url_for('produccion.valorizacion_agregar', id_actividad=a.id_actividad) }}" class="d-flex gap-1">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="periodo" value="{{ periodo }}">
+              <select name="id_partida" class="form-select form-select-sm" required>
+                <option value="">{% if not a.partidas %}⚠ Seleccionar partida contractual…{% else %}+ Agregar otra partida…{% endif %}</option>
+                {% for pt in partidas[a.id_actividad] %}<option value="{{ pt.id_partida }}">{{ pt.codigo }} {{ pt.descripcion }} — {{ pt.precio_unitario|soles }}/{{ pt.unidad.codigo }}</option>{% endfor %}
+              </select>
+              <input name="metrado" type="number" step="0.01" min="0.01" value="1" class="form-control form-control-sm text-end" style="width:85px" required>
+              <button class="btn btn-sm btn-primary"><i class="bi bi-plus-lg"></i></button>
+            </form>
+          </td>
+        </tr>
+      {% endif %}
+      {% if not editable and not a.partidas %}
+        <tr><td class="fw-semi">{{ a.orden.numero }}</td><td>{{ a.subestacion.codigo }}</td><td class="small">{{ a.orden.tipo_trabajo.nombre }}</td><td colspan="4" class="text-suave small">Sin valorización</td></tr>
+      {% endif %}
+    {% else %}
+      <tr><td colspan="7" class="text-center text-suave py-4">No hay actividades aprobadas en {{ periodo|periodo }}.</td></tr>
+    {% endfor %}
+    </tbody>
+    <tfoot><tr class="table-light"><td colspan="6" class="text-end fw-semi">Total del periodo</td><td class="text-end fw-bold fs-6">{{ total|soles }}</td></tr></tfoot>
+  </table></div>
+</div>
+{% if n_total > n_valorizadas %}<div class="aviso aviso-alerta mt-3"><i class="bi bi-exclamation-triangle"></i><div>Hay <b>{{ n_total - n_valorizadas }}</b> actividad(es) sin partida asignada; no podrán consolidarse hasta valorizarlas.</div></div>{% endif %}
+{% endblock %}

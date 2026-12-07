@@ -1,0 +1,66 @@
+{% extends "layout_campo.html" %}
+{% block titulo %}Paso 4 · Fotografías{% endblock %}
+{% block volver %}<a href="{{ url_for('campo.detalle', id_actividad=act.id_actividad) }}" class="text-white fs-4"><i class="bi bi-arrow-left"></i></a>{% endblock %}
+{% block titulo_campo %}Evidencias fotográficas{% endblock %}
+{% block contenido %}
+{% include "partials/_pasos.html" %}
+{% include "campo/_cabecera_act.html" %}
+{% set r = comp.reglas|selectattr('codigo','equalto','RV-06')|first %}
+<div class="aviso {{ 'aviso-ok' if r.ok else 'aviso-alerta' }} mb-3"><i class="bi bi-camera"></i>
+  <div><b>{{ r.detalle }}</b>{% if not r.ok %}<br>Faltan: {{ r.faltantes|join(', ') }}{% endif %}</div></div>
+
+{% for t in tipos %}
+  {% set fotos = por_tipo[t.id_tipo_evidencia] %}
+  <div class="card mb-3">
+    <div class="card-header d-flex justify-content-between align-items-center">
+      <span>{{ t.codigo or '' }} {{ t.nombre }}</span>
+      {% if fotos %}<span class="badge-estado badge-success">{{ fotos|length }} cargada(s)</span>
+      {% elif t.obligatoria %}<span class="badge-estado badge-danger">Obligatoria</span>
+      {% else %}<span class="badge-estado badge-secondary">Opcional</span>{% endif %}
+    </div>
+    <div class="card-body">
+      {% if t.descripcion %}<div class="small text-suave mb-2">{{ t.descripcion }}</div>{% endif %}
+      <div class="row g-2">
+        {% for e in fotos %}
+          <div class="col-6 col-sm-4">
+            <a href="{{ url_for('main.archivo_evidencia', id_evidencia=e.id_evidencia) }}" target="_blank">
+              <img class="miniatura" loading="lazy" src="{{ url_for('main.archivo_evidencia', id_evidencia=e.id_evidencia) }}" alt="{{ t.nombre }}"></a>
+            <div class="d-flex justify-content-between align-items-center small mt-1">
+              <span class="text-suave">{{ e.fecha_captura|fechahora }}</span>
+              {% if act.editable %}
+              <form method="post" action="{{ url_for('campo.evidencia_eliminar', id_actividad=act.id_actividad, id_evidencia=e.id_evidencia) }}"
+                    data-confirmar="¿Retirar esta fotografía del borrador?">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-link btn-sm text-danger p-0" title="Retirar"><i class="bi bi-trash"></i></button></form>
+              {% endif %}
+            </div>
+          </div>
+        {% endfor %}
+        {% if act.editable %}
+        <div class="col-6 col-sm-4">
+          <form method="post" enctype="multipart/form-data" data-geo="manual">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="id_tipo_evidencia" value="{{ t.id_tipo_evidencia }}">
+            <input type="hidden" name="latitud" value="{{ act.latitud if act.latitud is not none else '' }}">
+            <input type="hidden" name="longitud" value="{{ act.longitud if act.longitud is not none else '' }}">
+            <label class="hueco-foto w-100" style="cursor:pointer">
+              <i class="bi bi-camera fs-3"></i><span class="small fw-semi">Capturar</span>
+              <input type="file" name="fotos" accept="image/*" capture="environment" multiple class="d-none"
+                     onchange="if(this.files.length) this.form.submit()">
+            </label>
+          </form>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+{% endfor %}
+<p class="small text-suave">Las fotografías se comprimen al cargarse y quedan asociadas de forma permanente a esta actividad (RN-06). Una misma foto no puede reutilizarse en otro registro.</p>
+{% if act.editable %}
+<div class="barra-accion d-flex gap-2">
+  <a href="{{ url_for('campo.paso_materiales', id_actividad=act.id_actividad) }}" class="btn btn-outline-primary btn-campo flex-grow-1"><i class="bi bi-arrow-left"></i> Paso 3</a>
+  <a href="{{ url_for('campo.paso_validacion', id_actividad=act.id_actividad) }}" class="btn btn-primary btn-campo flex-grow-1 {% if not r.ok %}disabled{% endif %}">
+    {% if r.ok %}Continuar <i class="bi bi-arrow-right"></i>{% else %}Faltan {{ r.faltantes|length }} foto(s){% endif %}</a>
+</div>
+{% endif %}
+{% endblock %}

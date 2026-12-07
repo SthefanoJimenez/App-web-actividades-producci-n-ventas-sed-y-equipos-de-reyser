@@ -1,0 +1,32 @@
+{% extends "layout_escritorio.html" %}
+{% block titulo %}{{ c.titulo }}{% endblock %}
+{% block contenido %}
+<div class="small mb-2"><a href="{{ url_for('admin.catalogos', clave=clave) }}"><i class="bi bi-arrow-left"></i> {{ c.titulo }}</a></div>
+<form method="post" class="card" style="max-width:760px">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="card-header">{{ c.titulo }} · {{ 'Editar registro' if obj[pk] else 'Nuevo registro' }}</div>
+  <div class="card-body row g-3">
+    {% for nombre, etiqueta, tipo, requerido, extra in c.campos %}
+      {% set valor = request.form.get(nombre) if request.method == 'POST' else obj[nombre] %}
+      {% if tipo == 'bool' %}
+        <div class="col-12"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" name="{{ nombre }}" id="f-{{ nombre }}" value="1" {% if valor %}checked{% endif %}>
+          <label class="form-check-label" for="f-{{ nombre }}">{{ etiqueta }}</label></div></div>
+      {% elif tipo == 'fk' %}
+        <div class="col-md-6"><label class="form-label">{{ etiqueta }}{% if requerido %} *{% endif %}</label>
+          <select name="{{ nombre }}" class="form-select" {% if requerido %}required{% endif %}><option value="">Seleccione…</option>
+          {% for k, t in opciones[nombre] %}<option value="{{ k }}" {% if k|string == valor|string %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+      {% else %}
+        <div class="{{ 'col-12' if tipo == 'text' and (extra or 0) > 100 else 'col-md-6' }}"><label class="form-label">{{ etiqueta }}{% if requerido %} *{% endif %}</label>
+          <input name="{{ nombre }}" class="form-control"
+            {% if tipo == 'decimal' %}type="number" step="any"{% elif tipo == 'int' %}type="number" step="1"{% elif tipo == 'date' %}type="date"{% else %}type="text"{% endif %}
+            {% if tipo == 'text' and extra %}maxlength="{{ extra }}"{% endif %} {% if requerido %}required{% endif %}
+            value="{{ (valor.isoformat() if valor.isoformat is defined else valor) if valor is not none else '' }}"></div>
+      {% endif %}
+    {% endfor %}
+    <div class="col-12"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" name="estado" id="f-estado" value="1"
+      {% if (request.form.get('estado') if request.method == 'POST' else obj.estado) %}checked{% endif %}><label class="form-check-label" for="f-estado">Vigente</label></div></div>
+  </div>
+  <div class="card-footer bg-white d-flex gap-2"><button class="btn btn-primary"><i class="bi bi-save"></i> Guardar</button>
+    <a href="{{ url_for('admin.catalogos', clave=clave) }}" class="btn btn-outline-secondary">Cancelar</a></div>
+</form>
+{% endblock %}

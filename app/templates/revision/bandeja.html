@@ -1,0 +1,52 @@
+{% extends "layout_escritorio.html" %}
+{% from "partials/_macros.html" import kpi as tarjeta %}
+{% block titulo %}Registros pendientes{% endblock %}
+{% block contenido %}
+<div class="encabezado-pagina mb-3"><h1>Registros pendientes de revisión</h1>
+  <p>Actividades enviadas por las cuadrillas para aprobación u observación.</p></div>
+<div class="row g-3 mb-3">
+  <div class="col-6 col-xl-3">{{ tarjeta('Total en cola', kpi.en_cola, 'inbox', 'alerta', ('Espera promedio: ' ~ kpi.espera_prom ~ ' h') if kpi.espera_prom is not none else 'Sin registros en espera') }}</div>
+  <div class="col-6 col-xl-3">{{ tarjeta('Listos para aprobación', kpi.listos, 'check2-circle', 'ok', 'Cumplen todas las reglas de completitud') }}</div>
+  <div class="col-6 col-xl-3">{{ tarjeta('Con observaciones', kpi.observados, 'exclamation-circle', 'error', 'Devueltos a la cuadrilla') }}</div>
+  <div class="col-6 col-xl-3">{{ tarjeta('Validados hoy', kpi.validados_hoy, 'calendar-check', '', 'Aprobados en la jornada') }}</div>
+</div>
+<div class="card">
+  <div class="card-header">
+    <form class="row g-2 align-items-center" method="get">
+      <div class="col-md-3"><select name="cuadrilla" class="form-select form-select-sm" onchange="this.form.submit()">
+        <option value="">Todas las cuadrillas</option>{% for c in cuadrillas %}<option value="{{ c.id_cuadrilla }}" {% if c.id_cuadrilla == f_cuadrilla %}selected{% endif %}>{{ c }}</option>{% endfor %}</select></div>
+      <div class="col-md-4"><select name="tipo" class="form-select form-select-sm" onchange="this.form.submit()">
+        <option value="">Todos los tipos de trabajo</option>{% for t in tipos %}<option value="{{ t.id_tipo_trabajo }}" {% if t.id_tipo_trabajo == f_tipo %}selected{% endif %}>{{ t.nombre }}</option>{% endfor %}</select></div>
+      <div class="col-md-3"><select name="estado" class="form-select form-select-sm" onchange="this.form.submit()">
+        <option value="ENVIADO" {% if estado == 'ENVIADO' %}selected{% endif %}>Enviados (por revisar)</option>
+        <option value="OBSERVADO" {% if estado == 'OBSERVADO' %}selected{% endif %}>Observados</option>
+        <option value="TODOS" {% if estado == 'TODOS' %}selected{% endif %}>Todos</option></select></div>
+    </form>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-rs">
+      <thead><tr><th>Orden</th><th>Subestación</th><th>Circuito</th><th>Tipo de trabajo</th><th>Cuadrilla</th><th>Ejecución</th><th class="text-center">Evid.</th><th class="text-center">Mat.</th><th>Espera</th><th>Estado</th><th></th></tr></thead>
+      <tbody>
+      {% for a in acts %}
+        <tr>
+          <td class="fw-semi">{{ a.orden.numero }}</td>
+          <td>{{ a.subestacion.codigo }}<div class="small text-suave">{{ a.subestacion.denominacion }}</div></td>
+          <td>{{ a.subestacion.alimentador or '—' }}</td>
+          <td class="small">{{ a.orden.tipo_trabajo.nombre }}</td>
+          <td>{{ a.orden.cuadrilla.codigo if a.orden.cuadrilla else '—' }}</td>
+          <td class="small">{{ a.fecha_inicio|fecha }}</td>
+          <td class="text-center">{{ a.evidencias|length }}</td>
+          <td class="text-center">{{ a.materiales|length }}</td>
+          <td class="small">{% if a.fecha_envio %}{{ ((ahora - a.fecha_envio).total_seconds() / 3600)|round(1) }} h{% endif %}</td>
+          <td>{{ a.estado|estado_act }}</td>
+          <td class="text-end">{% if a.estado == 'ENVIADO' %}<a class="btn btn-sm btn-primary" href="{{ url_for('revision.revisar', id_actividad=a.id_actividad) }}">Revisar <i class="bi bi-arrow-right"></i></a>
+            {% else %}<a class="btn btn-sm btn-outline-primary" href="{{ url_for('consulta.ficha', id_actividad=a.id_actividad) }}">Ver obs.</a>{% endif %}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="11" class="text-center text-suave py-4"><i class="bi bi-check2-all fs-3 d-block"></i>No hay registros en esta bandeja.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

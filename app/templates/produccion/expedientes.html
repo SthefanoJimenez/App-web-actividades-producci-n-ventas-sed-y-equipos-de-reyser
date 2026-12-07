@@ -1,0 +1,16 @@
+{% extends "layout_escritorio.html" %}
+{% block titulo %}Expedientes{% endblock %}
+{% block contenido %}
+<div class="encabezado-pagina mb-3"><h1>Expedientes y exportación</h1><p>Consolidados remitidos al cliente para su liquidación.</p></div>
+<div class="card"><div class="table-responsive"><table class="table table-rs">
+  <thead><tr><th>Código</th><th>Periodo</th><th class="text-center">Actividades</th><th class="text-end">Importe</th><th>Generado</th><th>Remitido</th><th class="text-center">Obs. cliente</th><th>Estado</th><th></th></tr></thead>
+  <tbody>
+  {% for e in lista %}
+    <tr><td class="fw-semi">{{ e.codigo }}</td><td>{{ e.periodo|periodo }}</td><td class="text-center">{{ e.actividades|length }}</td>
+      <td class="text-end">{{ e.importe_total|soles }}</td><td class="small">{{ e.fecha_generacion|fecha }} · {{ e.generador.nombre_corto }}</td>
+      <td class="small">{{ e.fecha_remision|fecha }}</td><td class="text-center">{{ e.observaciones|length }}</td><td>{{ e.estado|estado_exp }}</td>
+      <td class="text-end text-nowrap"><a class="btn btn-sm btn-outline-primary" href="{{ url_for('produccion.expediente', id_expediente=e.id_expediente) }}">Abrir</a>
+        <a class="btn btn-sm btn-primary" href="{{ url_for('produccion.exportar', id_expediente=e.id_expediente) }}"><i class="bi bi-download"></i></a></td></tr>
+  {% else %}<tr><td colspan="9" class="text-center text-suave py-4">Aún no hay expedientes. Genérelos desde Consolidación.</td></tr>{% endfor %}
+  </tbody></table></div></div>
+{% endblock %}

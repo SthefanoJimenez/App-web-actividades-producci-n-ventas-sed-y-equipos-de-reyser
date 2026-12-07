@@ -1,0 +1,24 @@
+{% extends "layout_campo.html" %}
+{% block titulo %}Evidencias{% endblock %}
+{% block titulo_campo %}Evidencias cargadas{% endblock %}
+{% block contenido %}
+{% for a in acts %}
+  <div class="card mb-3">
+    <div class="card-header d-flex justify-content-between align-items-center">
+      <span><span class="eyebrow d-block">{{ a.orden.numero }}</span>{{ a.subestacion.codigo }} · {{ a.subestacion.denominacion }}</span>
+      {{ a.estado|estado_act }}
+    </div>
+    <div class="card-body">
+      <div class="galeria" style="grid-template-columns:repeat(auto-fill,minmax(130px,1fr))">
+        {% for e in a.evidencias %}
+          <figure><a href="{{ url_for('main.archivo_evidencia', id_evidencia=e.id_evidencia) }}" target="_blank">
+            <img loading="lazy" src="{{ url_for('main.archivo_evidencia', id_evidencia=e.id_evidencia) }}" alt="{{ e.tipo.nombre }}"></a>
+            <figcaption><b>{{ e.tipo.nombre }}</b><br><span class="text-suave">{{ e.fecha_captura|fechahora }}</span></figcaption></figure>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+{% else %}
+  <div class="text-center text-suave py-5"><i class="bi bi-images fs-1 d-block mb-2"></i>Aún no hay fotografías cargadas por la cuadrilla.</div>
+{% endfor %}
+{% endblock %}

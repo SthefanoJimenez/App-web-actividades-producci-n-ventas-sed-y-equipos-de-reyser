@@ -1,0 +1,12 @@
+{# Barra de los cinco pasos del registro. Requiere: act, pasos, comp, paso_actual #}
+<div class="pasos mb-3">
+  {% for n, nombre, desc, endpoint in pasos %}
+    {% set ok = comp.paso_ok(n) if n < 5 else comp.completo %}
+    {% set bloqueado = n == 5 and not comp.completo and paso_actual != 5 %}
+    <a href="{{ url_for(endpoint, id_actividad=act.id_actividad) }}"
+       class="paso {% if n == paso_actual %}activo{% elif ok %}ok{% elif bloqueado %}bloqueado{% else %}pend{% endif %}">
+      <span class="num">{% if ok and n != paso_actual %}<i class="bi bi-check-lg"></i>{% elif bloqueado %}<i class="bi bi-lock"></i>{% else %}{{ n }}{% endif %}</span>
+      <span class="txt"><small>Paso {{ n }}</small>{{ nombre }}</span>
+    </a>
+  {% endfor %}
+</div>

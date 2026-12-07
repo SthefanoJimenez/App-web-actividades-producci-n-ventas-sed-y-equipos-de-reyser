@@ -1,0 +1,12 @@
+Flask>=3.0,<4
+Flask-SQLAlchemy>=3.1,<4
+SQLAlchemy>=2.0.30,<2.2
+Flask-Login>=0.6.3,<0.7
+Flask-WTF>=1.2,<2
+psycopg[binary]>=3.2,<4
+bcrypt>=4.1
+python-dotenv>=1.0
+openpyxl>=3.1
+pillow>=10.0
+gunicorn>=21; platform_system != "Windows"
+waitress>=3.0; platform_system == "Windows"

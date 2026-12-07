@@ -1,0 +1,104 @@
+{# Detalle completo de la actividad para revisión y consulta. Requiere: act #}
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card mb-3">
+      <div class="card-header"><i class="bi bi-tools"></i> Ejecución del trabajo</div>
+      <div class="card-body">
+        <dl class="row dl-rs mb-0">
+          <dt class="col-sm-4">Inicio</dt><dd class="col-sm-8">{{ act.fecha_inicio|fechahora }}</dd>
+          <dt class="col-sm-4">Término</dt><dd class="col-sm-8">{{ act.fecha_fin|fechahora }}</dd>
+          <dt class="col-sm-4">Duración efectiva</dt><dd class="col-sm-8">{{ act.duracion_horas ~ ' h' if act.duracion_horas is not none else '—' }}</dd>
+          <dt class="col-sm-4">Descripción</dt><dd class="col-sm-8 fw-normal">{{ act.descripcion or '—' }}</dd>
+          {% if act.observacion_tecnica %}<dt class="col-sm-4">Condición hallada</dt><dd class="col-sm-8 fw-normal">{{ act.observacion_tecnica }}</dd>{% endif %}
+          <dt class="col-sm-4">Ubicación</dt><dd class="col-sm-8">
+            {% if act.latitud is not none %}<a href="https://www.google.com/maps?q={{ act.latitud }},{{ act.longitud }}" target="_blank" rel="noopener">{{ act.latitud }}, {{ act.longitud }}</a>{% if act.precision_m %} <span class="text-suave">±{{ act.precision_m|num(0) }} m</span>{% endif %}{% else %}—{% endif %}</dd>
+        </dl>
+      </div>
+    </div>
+    <div class="card mb-3">
+      <div class="card-header"><i class="bi bi-speedometer2"></i> Mediciones eléctricas</div>
+      <div class="table-responsive"><table class="table table-rs">
+        <thead><tr><th>Parámetro</th><th class="text-end">Valor</th><th>Unid.</th><th>Rango / norma</th><th>Condición</th></tr></thead>
+        <tbody>
+        {% for m in act.mediciones|sort(attribute='tipo.orden') %}
+          <tr><td>{{ m.tipo.nombre }}</td><td class="text-end fw-semi">{{ m.valor|num(1) }}</td><td>{{ m.tipo.unidad.codigo }}</td>
+            <td class="small text-suave">{{ m.tipo.rango_texto }}</td>
+            <td>{% if m.conforme %}<span class="badge-estado badge-success">Conforme</span>{% else %}<span class="badge-estado badge-danger">Fuera de rango</span>{% endif %}</td></tr>
+        {% else %}<tr><td colspan="5" class="text-suave text-center">Sin mediciones registradas.</td></tr>{% endfor %}
+        </tbody></table></div>
+    </div>
+    <div class="card mb-3">
+      <div class="card-header"><i class="bi bi-box-seam"></i> Materiales</div>
+      <div class="table-responsive"><table class="table table-rs">
+        <thead><tr><th>Código</th><th>Material</th><th class="text-end">Cantidad</th><th>Unid.</th><th>Movimiento</th></tr></thead>
+        <tbody>
+        {% for am in act.materiales %}
+          <tr><td class="mono">{{ am.material.codigo }}</td><td>{{ am.material.denominacion }}</td><td class="text-end">{{ am.cantidad|num }}</td>
+            <td>{{ am.material.unidad.codigo }}</td><td>{% if am.es_retirado %}<span class="chip">Retirado</span>{% else %}<span class="chip">Instalado</span>{% endif %}</td></tr>
+        {% else %}<tr><td colspan="5" class="text-suave text-center">Sin materiales registrados.</td></tr>{% endfor %}
+        </tbody></table></div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card mb-3">
+      <div class="card-header"><i class="bi bi-people"></i> Cuadrilla</div>
+      <ul class="list-group list-group-flush">
+        {% for p in act.personal %}
+          <li class="list-group-item d-flex justify-content-between"><span><span class="fw-semi">{{ p.usuario.nombre_completo }}</span>
+            <span class="d-block small text-suave">{{ p.usuario.matricula or 'Sin matrícula' }} · {{ 'Habilitado' if p.usuario.estado else 'Inactivo' }}</span></span>
+            <span class="small">{{ p.funcion or '' }}</span></li>
+        {% else %}<li class="list-group-item text-suave small">Sin participantes registrados.</li>{% endfor %}
+      </ul>
+    </div>
+    <div class="card mb-3">
+      <div class="card-header"><i class="bi bi-shield-check"></i> Documentación de seguridad</div>
+      <ul class="list-group list-group-flush">
+        {% for d in act.documentos %}
+          <li class="list-group-item small d-flex justify-content-between align-items-center">
+            <span><b>{{ d.tipo.nombre }}</b><br><span class="text-suave">{{ d.codigo_formato }} · {{ d.fecha_hora|fechahora }}</span></span>
+            {% if d.ruta_archivo %}<a class="btn btn-sm btn-outline-primary" target="_blank" href="{{ url_for('main.archivo_documento', id_documento=d.id_documento) }}"><i class="bi bi-paperclip"></i></a>
+            {% else %}<span class="badge-estado badge-warning">Sin archivo</span>{% endif %}
+          </li>
+        {% else %}<li class="list-group-item text-suave small">Sin documentos.</li>{% endfor %}
+      </ul>
+    </div>
+    <div class="card mb-3">
+      <div class="card-header"><i class="bi bi-clock-history"></i> Historial de estados</div>
+      <ul class="list-group list-group-flush small">
+        {% for h in act.historial %}
+          <li class="list-group-item"><div class="d-flex justify-content-between"><span>{{ h.estado_nuevo|estado_act }}</span><span class="text-suave">{{ h.fecha|fechahora }}</span></div>
+            <div class="text-suave">{{ h.usuario.nombre_corto }}{% if h.comentario %} · {{ h.comentario }}{% endif %}</div></li>
+        {% else %}<li class="list-group-item text-suave">Sin movimientos.</li>{% endfor %}
+      </ul>
+    </div>
+    {% if act.observaciones %}
+    <div class="card mb-3">
+      <div class="card-header"><i class="bi bi-chat-left-text"></i> Observaciones</div>
+      <ul class="list-group list-group-flush small">
+        {% for o in act.observaciones %}
+          <li class="list-group-item"><div class="d-flex justify-content-between"><b>{{ o.tipo.nombre }}</b>
+            <span class="badge-estado {{ 'badge-success' if o.estado == 'SUBSANADA' else 'badge-danger' }}">{{ o.estado|capitalize }}</span></div>
+            <div>{{ o.descripcion }}</div><div class="text-suave">{{ o.usuario.nombre_corto }} · {{ o.fecha_recepcion|fechahora }}</div></li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+  </div>
+</div>
+<div class="card mb-3">
+  <div class="card-header d-flex justify-content-between align-items-center"><span><i class="bi bi-images"></i> Registro fotográfico ({{ act.evidencias|length }})</span>
+    {% if act.evidencias %}<a class="btn btn-sm btn-outline-primary" href="{{ url_for('consulta.evidencias_zip', id_actividad=act.id_actividad) }}"><i class="bi bi-file-zip"></i> Descargar lote</a>{% endif %}</div>
+  <div class="card-body">
+    <div class="galeria">
+      {% for e in act.evidencias %}
+        <figure>
+          <a href="{{ url_for('main.archivo_evidencia', id_evidencia=e.id_evidencia) }}" target="_blank"><img loading="lazy" src="{{ url_for('main.archivo_evidencia', id_evidencia=e.id_evidencia) }}" alt="{{ e.tipo.nombre }}"></a>
+          <figcaption><div class="d-flex justify-content-between"><b>{{ e.tipo.nombre }}</b>{% if e.tipo.obligatoria %}<span class="chip">Oblig.</span>{% endif %}</div>
+            <div class="text-suave">{{ e.fecha_captura|fechahora }}</div>
+            {% if e.latitud is not none %}<div class="text-suave">{{ e.latitud }}, {{ e.longitud }}</div>{% endif %}
+            <div class="text-suave mono" title="SHA-256 {{ e.hash_archivo }}">#{{ e.hash_archivo[:10] }}</div></figcaption>
+        </figure>
+      {% else %}<p class="text-suave small mb-0">Sin fotografías.</p>{% endfor %}
+    </div>
+  </div>
+</div>

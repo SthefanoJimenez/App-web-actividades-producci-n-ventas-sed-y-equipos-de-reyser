@@ -1,0 +1,36 @@
+{% extends "layout_campo.html" %}
+{% block titulo %}Inicio{% endblock %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-2">
+  <span class="eyebrow">Jornada activa · {{ current_user.cargo or 'Técnico de campo' }}</span>
+</div>
+<div class="resumen-campo">
+  <div><b>{{ n_asignadas }}</b><span>Asignadas</span></div>
+  <div><b>{{ n_registro }}</b><span>En registro</span></div>
+  <div><b class="{% if n_observadas %}text-danger{% endif %}">{{ n_observadas }}</b><span>Observadas</span></div>
+</div>
+{% if not current_user.id_cuadrilla %}
+  <div class="aviso aviso-alerta mb-3"><i class="bi bi-people"></i><div>Su cuenta no tiene cuadrilla asignada. Solicite al administrador que la configure para ver sus actividades.</div></div>
+{% endif %}
+<a class="acceso-grande" href="{{ url_for('campo.bandeja') }}">
+  <i class="bi bi-clipboard-check ico"></i>
+  <div class="flex-grow-1"><div class="t">Mis actividades <span class="chip">{{ n_asignadas + n_registro }}</span></div><div class="s">Trabajos asignados a la cuadrilla</div></div>
+  <i class="bi bi-chevron-right text-suave"></i>
+</a>
+<a class="acceso-grande" href="{{ url_for('campo.bandeja', tab='observadas') }}">
+  <i class="bi bi-exclamation-triangle ico {% if n_observadas %}text-danger{% endif %}"></i>
+  <div class="flex-grow-1"><div class="t">Registros observados {% if n_observadas %}<span class="badge-estado badge-danger">{{ n_observadas }} por subsanar</span>{% endif %}</div><div class="s">Devueltos por el jefe de área</div></div>
+  <i class="bi bi-chevron-right text-suave"></i>
+</a>
+<a class="acceso-grande" href="{{ url_for('campo.evidencias') }}">
+  <i class="bi bi-images ico"></i>
+  <div class="flex-grow-1"><div class="t">Consultar evidencias</div><div class="s">Fotografías ya cargadas</div></div>
+  <i class="bi bi-chevron-right text-suave"></i>
+</a>
+<a class="acceso-grande" href="{{ url_for('consulta.actividades') }}">
+  <i class="bi bi-search ico"></i>
+  <div class="flex-grow-1"><div class="t">Historial de la cuadrilla</div><div class="s">Buscar actividades anteriores</div></div>
+  <i class="bi bi-chevron-right text-suave"></i>
+</a>
+<p class="text-center small text-suave mt-4">{{ cfg.EMPRESA }}{% if cfg.CONTRATO %} · Contrato {{ cfg.CONTRATO }}{% endif %}</p>
+{% endblock %}

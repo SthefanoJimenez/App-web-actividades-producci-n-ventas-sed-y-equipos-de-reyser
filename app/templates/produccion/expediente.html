@@ -1,0 +1,74 @@
+{% extends "layout_escritorio.html" %}
+{% block titulo %}{{ exp.codigo }}{% endblock %}
+{% block contenido %}
+<div class="small mb-2"><a href="{{ url_for('produccion.expedientes') }}"><i class="bi bi-arrow-left"></i> Expedientes</a></div>
+<div class="card mb-3"><div class="card-body d-flex flex-wrap justify-content-between gap-3">
+  <div><div class="d-flex gap-2 align-items-center mb-1">{{ exp.estado|estado_exp }}<span class="eyebrow">{{ exp.periodo|periodo }}</span></div>
+    <h1 class="h4 fw-bold mb-1">Expediente {{ exp.codigo }}</h1>
+    <div class="small text-suave">Generado {{ exp.fecha_generacion|fechahora }} por {{ exp.generador.nombre_completo }}
+      {% if exp.fecha_remision %} · Remitido {{ exp.fecha_remision|fechahora }}{% if exp.aprobador %} por {{ exp.aprobador.nombre_corto }}{% endif %}{% endif %}</div></div>
+  <div class="text-end"><div class="eyebrow">Importe total</div><div class="fs-3 fw-bold">{{ exp.importe_total|soles }}</div>
+    <div class="small text-suave">{{ exp.actividades|length }} actividades</div></div>
+</div>
+<div class="card-footer bg-white d-flex flex-wrap gap-2">
+  <a href="{{ url_for('produccion.exportar', id_expediente=exp.id_expediente) }}" class="btn btn-sm btn-primary"><i class="bi bi-download"></i> Exportar consolidado</a>
+  {% if puede('valorizacion') %}
+    {% if exp.estado == 'GENERADO' %}
+    <form method="post" action="{{ url_for('produccion.expediente_accion', id_expediente=exp.id_expediente) }}" data-confirmar="Al remitir, el periodo se cierra y no admitirá nuevas actividades (RN-11). ¿Remitir?">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="accion" value="remitir">
+      <button class="btn btn-sm btn-success"><i class="bi bi-send"></i> Registrar remisión al cliente</button></form>
+    {% endif %}
+    {% if exp.estado in ['REMITIDO','OBSERVADO'] %}
+    <form method="post" action="{{ url_for('produccion.expediente_accion', id_expediente=exp.id_expediente) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="accion" value="conforme">
+      <button class="btn btn-sm btn-outline-success"><i class="bi bi-patch-check"></i> Marcar conforme</button></form>
+    {% endif %}
+  {% endif %}
+</div></div>
+
+<div class="row g-3">
+  <div class="col-xl-8">
+    <div class="card"><div class="card-header">Actividades consolidadas</div>
+      <div class="table-responsive"><table class="table table-rs">
+        <thead><tr><th>Orden</th><th>Subestación</th><th>Trabajo</th><th>Cierre</th><th class="text-center">Fotos</th><th class="text-end">Importe</th><th></th></tr></thead>
+        <tbody>{% for a in exp.actividades %}
+          <tr><td class="fw-semi">{{ a.orden.numero }}</td><td>{{ a.subestacion.codigo }}</td><td class="small">{{ a.orden.tipo_trabajo.nombre }}</td>
+            <td class="small">{{ a.fecha_fin|fecha }}</td><td class="text-center">{{ a.evidencias|length }}</td><td class="text-end">{{ a.importe_total|soles }}</td>
+            <td><a href="{{ url_for('consulta.ficha', id_actividad=a.id_actividad) }}" class="btn btn-sm btn-outline-primary">Ficha</a></td></tr>
+        {% endfor %}</tbody>
+        <tfoot><tr class="table-light"><td colspan="5" class="text-end fw-semi">Total</td><td class="text-end fw-bold">{{ exp.importe_total|soles }}</td><td></td></tr></tfoot>
+      </table></div></div>
+  </div>
+  <div class="col-xl-4">
+    <div class="card"><div class="card-header">Observaciones del cliente</div>
+      <ul class="list-group list-group-flush small">
+        {% for o in exp.observaciones %}
+          <li class="list-group-item"><div class="d-flex justify-content-between"><b>{{ o.tipo.nombre }}</b>
+            <span class="badge-estado {{ 'badge-success' if o.estado == 'SUBSANADA' else 'badge-danger' }}">{{ o.estado|capitalize }}</span></div>
+            <div>{{ o.descripcion }}</div>
+            <div class="text-suave">Recibida {{ o.fecha_recepcion|fechahora }}{% if o.fecha_subsanacion %} · subsanada {{ o.fecha_subsanacion|fechahora }}{% endif %}</div>
+            {% if o.estado == 'PENDIENTE' and puede('valorizacion') %}
+              <form method="post" action="{{ url_for('produccion.expediente_accion', id_expediente=exp.id_expediente) }}" class="mt-1">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="accion" value="subsanar">
+                <input type="hidden" name="id_observacion" value="{{ o.id_observacion }}">
+                <button class="btn btn-sm btn-outline-success">Marcar subsanada</button></form>
+            {% endif %}
+          </li>
+        {% else %}<li class="list-group-item text-suave">Sin observaciones registradas.</li>{% endfor %}
+      </ul>
+      {% if exp.estado in ['REMITIDO','OBSERVADO'] and puede('valorizacion') %}
+      <div class="card-body border-top">
+        <form method="post" action="{{ url_for('produccion.expediente_accion', id_expediente=exp.id_expediente) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="accion" value="observacion">
+          <label class="form-label small fw-semi">Registrar observación recibida</label>
+          <select name="id_tipo_observacion" class="form-select form-select-sm mb-2" required><option value="">Motivo…</option>
+            {% for t in tipos_obs %}<option value="{{ t.id_tipo_observacion }}">{{ t.nombre }}</option>{% endfor %}</select>
+          <textarea name="descripcion" class="form-control form-control-sm mb-2" rows="2" maxlength="400" required placeholder="Texto de la observación del cliente"></textarea>
+          <button class="btn btn-sm btn-outline-danger w-100">Registrar observación</button>
+        </form>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

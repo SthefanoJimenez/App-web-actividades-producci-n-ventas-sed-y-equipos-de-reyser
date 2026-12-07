@@ -1,0 +1,28 @@
+{% extends "layout_escritorio.html" %}
+{% block titulo %}Orden de mantenimiento{% endblock %}
+{% set p = request.form if request.method == 'POST' else {} %}
+{% block contenido %}
+<div class="small mb-2"><a href="{{ url_for('admin.ordenes') }}"><i class="bi bi-arrow-left"></i> Órdenes de mantenimiento</a></div>
+<form method="post" class="card" style="max-width:860px">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="card-header">{{ 'Orden ' ~ om.numero if om.id_om else 'Nueva orden de mantenimiento' }}</div>
+  <fieldset class="card-body row g-3" {% if bloqueada %}disabled{% endif %}>
+    <div class="col-md-4"><label class="form-label">Número de orden *</label><input name="numero" class="form-control" maxlength="20" required value="{{ p.get('numero', om.numero or '') }}" placeholder="OM-2026-00000"></div>
+    <div class="col-md-4"><label class="form-label">Ticket de origen</label><input name="ticket_origen" class="form-control" maxlength="30" value="{{ p.get('ticket_origen', om.ticket_origen or '') }}"></div>
+    <div class="col-md-4"><label class="form-label">Fecha de emisión *</label><input type="date" name="fecha_emision" class="form-control" required value="{{ p.get('fecha_emision', om.fecha_emision.isoformat() if om.fecha_emision else '') }}"></div>
+    <div class="col-md-8"><label class="form-label">Subestación *</label><select name="id_subestacion" class="form-select" required><option value="">Seleccione…</option>
+      {% for s in subestaciones %}<option value="{{ s.id_subestacion }}" {% if s.id_subestacion|string == p.get('id_subestacion', om.id_subestacion)|string %}selected{% endif %}>{{ s.codigo }} · {{ s.denominacion }} · {{ s.alimentador or '' }} · {{ s.sector }}</option>{% endfor %}</select></div>
+    <div class="col-md-4"><label class="form-label">Tipo de trabajo *</label><select name="id_tipo_trabajo" class="form-select" required><option value="">Seleccione…</option>
+      {% for t in tipos %}<option value="{{ t.id_tipo_trabajo }}" {% if t.id_tipo_trabajo|string == p.get('id_tipo_trabajo', om.id_tipo_trabajo)|string %}selected{% endif %}>{{ t.nombre }}</option>{% endfor %}</select></div>
+    <div class="col-md-4"><label class="form-label">Fecha programada *</label><input type="date" name="fecha_programada" class="form-control" required value="{{ p.get('fecha_programada', om.fecha_programada.isoformat() if om.fecha_programada else '') }}"></div>
+    <div class="col-md-4"><label class="form-label">Turno / ventana horaria</label><input name="turno" class="form-control" maxlength="30" value="{{ p.get('turno', om.turno or '') }}" placeholder="08:00 - 13:00"></div>
+    <div class="col-md-4"><label class="form-label">Cuadrilla asignada</label><select name="id_cuadrilla" class="form-select"><option value="">Sin asignar</option>
+      {% for c in cuadrillas %}<option value="{{ c.id_cuadrilla }}" {% if c.id_cuadrilla|string == p.get('id_cuadrilla', om.id_cuadrilla)|string %}selected{% endif %}>{{ c }} ({{ c.integrantes_activos|length }} integrantes)</option>{% endfor %}</select></div>
+    <div class="col-md-6"><label class="form-label">Protocolo de mantenimiento</label><input name="protocolo" class="form-control" maxlength="60" value="{{ p.get('protocolo', om.protocolo or '') }}"></div>
+    <div class="col-md-6"><label class="form-label">Indicaciones para la cuadrilla</label><input name="indicaciones" class="form-control" maxlength="400" value="{{ p.get('indicaciones', om.indicaciones or '') }}"></div>
+  </fieldset>
+  {% if not bloqueada %}<div class="card-footer bg-white d-flex gap-2"><button class="btn btn-primary"><i class="bi bi-save"></i> Guardar orden</button>
+    <a href="{{ url_for('admin.ordenes') }}" class="btn btn-outline-secondary">Cancelar</a></div>
+  {% else %}<div class="card-footer bg-white small text-suave">La orden ya tiene registro en campo y no puede modificarse.</div>{% endif %}
+</form>
+{% endblock %}

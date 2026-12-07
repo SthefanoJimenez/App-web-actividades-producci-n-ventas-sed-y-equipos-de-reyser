@@ -1,0 +1,72 @@
+{% extends "layout_campo.html" %}
+{% block titulo %}Paso 2 · Datos técnicos{% endblock %}
+{% block volver %}<a href="{{ url_for('campo.detalle', id_actividad=act.id_actividad) }}" class="text-white fs-4"><i class="bi bi-arrow-left"></i></a>{% endblock %}
+{% block titulo_campo %}Datos técnicos y mediciones{% endblock %}
+{% block contenido %}
+{% include "partials/_pasos.html" %}
+{% include "campo/_cabecera_act.html" %}
+<form method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <fieldset {% if not act.editable %}disabled{% endif %}>
+  <div class="card mb-3">
+    <div class="card-header">Ejecución del trabajo</div>
+    <div class="card-body">
+      <div class="row g-2 mb-3">
+        <div class="col-12 col-sm-6"><label class="form-label small">Hora de inicio <span class="text-danger">*</span></label>
+          <input type="datetime-local" class="form-control" name="fecha_inicio" value="{{ act.fecha_inicio|dtlocal }}"></div>
+        <div class="col-12 col-sm-6"><label class="form-label small">Hora de término <span class="text-danger">*</span></label>
+          <input type="datetime-local" class="form-control" name="fecha_fin" value="{{ act.fecha_fin|dtlocal }}"></div>
+      </div>
+      <label class="form-label small d-flex justify-content-between">Descripción del trabajo realizado <span class="text-danger">*</span>
+        <span class="text-suave" id="cont-desc"></span></label>
+      <textarea class="form-control mb-3" name="descripcion" rows="4" maxlength="400" data-contador="cont-desc"
+                placeholder="Limpieza de aisladores, ajuste de conexiones…">{{ act.descripcion or '' }}</textarea>
+      <label class="form-label small">Condición hallada en sitio <span class="text-suave">(opcional)</span></label>
+      <textarea class="form-control" name="observacion_tecnica" rows="2" maxlength="400"
+                placeholder="Anomalías de aislamiento, fugas o condición física hallada…">{{ act.observacion_tecnica or '' }}</textarea>
+      <div class="mt-3 small">
+        <span class="eyebrow">Cuadrilla en sitio</span>
+        {% for p in act.personal %}<span class="chip ms-1">{{ p.usuario.nombre_corto }}{% if p.funcion %} · {{ p.funcion }}{% endif %}</span>{% else %}
+          <span class="text-danger">Registre los participantes en el paso 1.</span>{% endfor %}
+      </div>
+    </div>
+  </div>
+  <div class="card mb-3">
+    <div class="card-header d-flex justify-content-between">Mediciones técnicas
+      <span class="small text-suave">{{ valores|length }}/{{ tipos|length }}</span></div>
+    <div class="table-responsive">
+      <table class="table table-rs">
+        <thead><tr><th>Parámetro</th><th style="width:150px">Valor</th><th class="d-none d-md-table-cell">Tolerancia</th><th>Estado</th></tr></thead>
+        <tbody>
+        {% for t in tipos %}
+          {% set m = valores.get(t.id_tipo_medicion) %}
+          <tr>
+            <td class="small">{{ t.nombre }}{% if t.obligatoria %} <span class="text-danger">*</span>{% endif %}
+              <div class="text-suave d-md-none">{{ t.rango_texto }}</div></td>
+            <td><div class="input-group input-group-sm flex-nowrap">
+              <input class="form-control text-end" style="min-width:72px" inputmode="decimal" name="medicion_{{ t.id_tipo_medicion }}"
+                     value="{{ m.valor if m else '' }}" data-medicion="conf{{ t.id_tipo_medicion }}"
+                     data-min="{{ t.valor_min if t.valor_min is not none else '' }}" data-max="{{ t.valor_max if t.valor_max is not none else '' }}">
+              <span class="input-group-text">{{ t.unidad.codigo }}</span></div></td>
+            <td class="small text-suave d-none d-md-table-cell">{{ t.rango_texto }}</td>
+            <td id="conf{{ t.id_tipo_medicion }}"></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="card mb-3" data-geo="{{ 'auto' if act.editable else 'manual' }}">
+    <div class="card-header d-flex justify-content-between align-items-center">Ubicación
+      <button type="button" class="btn btn-sm btn-outline-primary" data-geo-capturar><i class="bi bi-geo-alt"></i> Capturar</button></div>
+    <div class="card-body small">
+      <input type="hidden" name="latitud" value="{{ act.latitud if act.latitud is not none else '' }}">
+      <input type="hidden" name="longitud" value="{{ act.longitud if act.longitud is not none else '' }}">
+      <input type="hidden" name="precision" value="{{ act.precision_m if act.precision_m is not none else '' }}">
+      <span data-geo-texto>{% if act.latitud is not none %}{{ act.latitud }}, {{ act.longitud }}{% if act.precision_m %} · ±{{ act.precision_m|num(0) }} m{% endif %}{% else %}Sin coordenadas registradas.{% endif %}</span>
+    </div>
+  </div>
+  </fieldset>
+  {% include "campo/_botones_paso.html" %}
+</form>
+{% endblock %}

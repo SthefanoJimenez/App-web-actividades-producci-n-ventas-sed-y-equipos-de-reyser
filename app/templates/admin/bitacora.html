@@ -1,0 +1,38 @@
+{% extends "layout_escritorio.html" %}
+{% from "partials/_macros.html" import paginacion %}
+{% block titulo %}Bitácora de operaciones{% endblock %}
+{% block contenido %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3 encabezado-pagina">
+  <div><h1>Bitácora de operaciones</h1><p>Quién realizó cada acción sobre la información y cuándo (RNF-10) · {{ pag.total }} evento(s)</p></div>
+  <a class="btn btn-outline-primary btn-sm" href="{{ url_for('admin.bitacora_csv', **request.args) }}"><i class="bi bi-filetype-csv"></i> Exportar CSV</a>
+</div>
+<div class="card mb-3"><div class="card-body"><form class="row g-2" method="get">
+  <div class="col-6 col-md-2"><label class="form-label small">Desde</label><input type="date" name="desde" value="{{ f.desde or '' }}" class="form-control form-control-sm"></div>
+  <div class="col-6 col-md-2"><label class="form-label small">Hasta</label><input type="date" name="hasta" value="{{ f.hasta or '' }}" class="form-control form-control-sm"></div>
+  <div class="col-md-2"><label class="form-label small">Usuario</label><select name="usuario" class="form-select form-select-sm"><option value="">Todos</option>
+    {% for u in usuarios %}<option value="{{ u.id_usuario }}" {% if u.id_usuario == f.usuario %}selected{% endif %}>{{ u.usuario }}</option>{% endfor %}</select></div>
+  <div class="col-md-2"><label class="form-label small">Módulo</label><select name="modulo" class="form-select form-select-sm"><option value="">Todos</option>
+    {% for m in modulos %}<option {% if m == f.modulo %}selected{% endif %}>{{ m }}</option>{% endfor %}</select></div>
+  <div class="col-md-2"><label class="form-label small">Operación</label><select name="operacion" class="form-select form-select-sm"><option value="">Todas</option>
+    {% for o in operaciones %}<option {% if o == f.operacion %}selected{% endif %}>{{ o }}</option>{% endfor %}</select></div>
+  <div class="col-md-2"><label class="form-label small">Tabla</label><select name="tabla" class="form-select form-select-sm"><option value="">Todas</option>
+    {% for t in tablas %}<option {% if t == f.tabla %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+  <div class="col-md-2"><label class="form-label small">ID del registro</label><input name="registro" value="{{ f.registro }}" class="form-control form-control-sm"></div>
+  <div class="col-md-2 d-flex align-items-end gap-2"><button class="btn btn-sm btn-primary flex-grow-1"><i class="bi bi-funnel"></i> Filtrar</button>
+    <a href="{{ url_for('admin.bitacora') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-x-lg"></i></a></div>
+</form></div></div>
+<div class="card">
+  <div class="table-responsive"><table class="table table-rs">
+    <thead><tr><th>Fecha y hora</th><th>Usuario</th><th>Módulo</th><th>Operación</th><th>Tabla</th><th>Registro</th><th>Detalle</th></tr></thead>
+    <tbody>{% for b in pag.items %}
+      {% set color = {'INSERT':'success','UPDATE':'info','DELETE':'danger','LOGIN':'secondary','LOGOUT':'secondary','EXPORT':'primary'}[b.operacion] %}
+      <tr><td class="small text-nowrap">{{ b.fecha.strftime('%d/%m/%Y %H:%M:%S') }}</td>
+        <td class="small">{{ b.usuario.usuario if b.usuario else '—' }}<div class="text-suave">{{ b.ip or '' }}</div></td>
+        <td class="small">{{ b.modulo or '—' }}</td><td><span class="badge-estado badge-{{ color }}">{{ b.operacion }}</span></td>
+        <td class="mono">{{ b.tabla_afectada }}</td><td class="mono">{{ b.id_registro or '' }}</td>
+        <td class="small" style="max-width:420px"><div class="text-truncate mono" title="{{ b.detalle or '' }}">{{ b.detalle or '' }}</div></td></tr>
+    {% else %}<tr><td colspan="7" class="text-center text-suave py-4">Sin eventos con esos filtros.</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {{ paginacion(pag, 'admin.bitacora') }}
+</div>
+{% endblock %}

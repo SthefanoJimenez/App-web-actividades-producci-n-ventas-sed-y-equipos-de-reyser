@@ -1,0 +1,68 @@
+{% extends "layout_escritorio.html" %}
+{% from "partials/_macros.html" import selector_periodo %}
+{% block titulo %}Indicadores{% endblock %}
+{% block contenido %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3 encabezado-pagina">
+  <div><h1>Tablero de indicadores</h1><p>Desempeño del proceso de registro y sustento · {{ periodo|periodo }}</p></div>
+  {{ selector_periodo(periodo, 'indicadores.tablero') }}
+</div>
+<div class="row g-3 mb-3">
+  {% for t in tarjetas %}
+  <div class="col-sm-6 col-xl-3"><div class="card kpi">
+    <div class="etq"><span>{{ t.titulo }}</span><span class="chip">{{ t.codigo }}</span></div>
+    <div class="val">{% if t.valor is none %}<span class="text-suave fs-5">Sin datos</span>{% else %}{{ t.valor }}<small class="fs-6 text-suave"> {{ t.unidad }}</small>{% endif %}</div>
+    <div class="pie">
+      {% if t.variacion is not none %}
+        <span class="{{ 'text-success' if t.favorable else 'text-danger' }} fw-semi"><i class="bi bi-arrow-{{ 'down' if t.variacion < 0 else 'up' }}"></i> {{ t.variacion|abs }} % vs. línea base ({{ t.base }})</span>
+        <span class="d-block text-suave">{{ 'Variación favorable' if t.favorable else 'Variación desfavorable' }}</span>
+      {% else %}<span class="text-suave">Línea base no configurada</span>{% endif %}
+      <span class="d-block text-suave">{{ t.nota }}</span>
+    </div>
+  </div></div>
+  {% endfor %}
+</div>
+<div class="row g-3">
+  <div class="col-xl-7"><div class="card h-100">
+    <div class="card-header d-flex justify-content-between">IND-01 · Evolución del tiempo de elaboración (h)
+      {% if evolucion.meta %}<span class="small text-suave">Meta: {{ evolucion.meta }} h</span>{% endif %}</div>
+    <div class="card-body"><canvas id="g-evolucion" height="130"></canvas>
+      {% if not evolucion.valores|select('number')|list %}<p class="small text-suave text-center mb-0">Aún no hay expedientes remitidos en los últimos seis meses.</p>{% endif %}</div>
+  </div></div>
+  <div class="col-xl-5"><div class="card h-100">
+    <div class="card-header">Observaciones por causa · {{ periodo|periodo }}</div>
+    <div class="card-body">
+      {% if causas %}<canvas id="g-causas" height="{{ 60 + causas|length * 28 }}"></canvas>
+        <table class="table table-sm small mt-3 mb-0"><tbody>{% for n, c, p in causas %}<tr><td>{{ n }}</td><td class="text-end">{{ c }}</td><td class="text-end text-suave">{{ p }} %</td></tr>{% endfor %}</tbody></table>
+      {% else %}<p class="text-suave small mb-0">No se registraron observaciones en el periodo.</p>{% endif %}
+    </div>
+  </div></div>
+</div>
+<div class="card mt-3"><div class="card-body d-flex flex-wrap gap-4 align-items-center">
+  <div><div class="eyebrow">Aprobación en primera instancia</div>
+    <div class="fs-3 fw-bold">{% if primera is none %}<span class="text-suave fs-5">Sin datos</span>{% else %}{{ primera }} %{% endif %}</div>
+    <div class="small text-suave">{{ n_aprobadas }} actividad(es) aprobadas en el periodo sin haber sido observadas</div></div>
+  <div class="small text-suave flex-grow-1" style="max-width:640px">IND-02 (tiempo de consolidación), IND-05 (expedientes devueltos) e IND-07 (reprocesos en campo) requieren registros de la oficina y de la programación que no se capturan en la plataforma; se mantienen fuera del tablero. Los valores de línea base y la meta de IND-01 se configuran en el archivo <code>.env</code>.</div>
+</div></div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/chartjs/chart.umd.min.js') }}"></script>
+<script>
+Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+Chart.defaults.color = "#5a6676";
+(function () {
+  const acero = "#0e3352", ambar = "#b26a00", meta = {{ evolucion.meta|tojson }};
+  const ev = {{ evolucion|tojson }};
+  const ds = [{ label: "Tiempo de elaboración (h)", data: ev.valores, borderColor: acero, backgroundColor: acero, borderWidth: 2,
+                tension: .25, spanGaps: true, pointRadius: 4 }];
+  if (meta !== null) ds.push({ label: "Meta contractual", data: ev.etiquetas.map(() => meta), borderColor: ambar,
+                                borderDash: [6, 4], pointRadius: 0, borderWidth: 1.5 });
+  new Chart(document.getElementById("g-evolucion"), { type: "line", data: { labels: ev.etiquetas, datasets: ds },
+    options: { plugins: { legend: { position: "bottom" } }, scales: { y: { beginAtZero: true, grid: { color: "#eef1f5" } }, x: { grid: { display: false } } } } });
+  const causas = {{ causas|tojson }};
+  const el = document.getElementById("g-causas");
+  if (el && causas.length) new Chart(el, { type: "bar",
+    data: { labels: causas.map(c => c[0].length > 26 ? c[0].slice(0, 25) + "…" : c[0]), datasets: [{ label: "Casos", data: causas.map(c => c[1]), backgroundColor: acero, borderRadius: 2 }] },
+    options: { indexAxis: "y", plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { precision: 0 } }, y: { grid: { display: false } } } } });
+})();
+</script>
+{% endblock %}

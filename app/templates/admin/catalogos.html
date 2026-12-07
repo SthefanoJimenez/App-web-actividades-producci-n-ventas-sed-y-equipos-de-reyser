@@ -1,0 +1,53 @@
+{% extends "layout_escritorio.html" %}
+{% block titulo %}Catálogos · {{ c.titulo }}{% endblock %}
+{% macro celda(valor) -%}
+  {%- if valor is none or valor == '' -%}<span class="text-suave">—</span>
+  {%- elif valor is boolean -%}{{ 'Sí' if valor else 'No' }}
+  {%- elif valor.strftime is defined -%}{{ valor|fecha }}
+  {%- else -%}{{ valor }}{%- endif -%}
+{%- endmacro %}
+{% block contenido %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3 encabezado-pagina">
+  <div><h1>Mantenimiento de catálogos</h1><p>Datos maestros de la plataforma. Los registros no se eliminan: se marcan como no vigentes para conservar la trazabilidad.</p></div>
+</div>
+<div class="row g-3 mb-3">
+  <div class="col-6 col-md-3"><div class="card kpi"><div class="etq">Materiales vigentes<i class="bi bi-box-seam"></i></div><div class="val">{{ resumen.materiales }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="card kpi"><div class="etq">Subestaciones<i class="bi bi-lightning"></i></div><div class="val">{{ resumen.subestaciones }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="card kpi"><div class="etq">Partidas contractuales<i class="bi bi-receipt"></i></div><div class="val">{{ resumen.partidas }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="card kpi ok"><div class="etq">Materiales con alternas homologadas<i class="bi bi-arrow-left-right"></i></div><div class="val">{{ resumen.alternas }}</div></div></div>
+</div>
+<div class="row g-3">
+  <div class="col-lg-3">
+    <div class="list-group">
+      {% for k, cat in catalogos.items() %}
+        <a href="{{ url_for('admin.catalogos', clave=k) }}" class="list-group-item list-group-item-action {% if k == clave %}active bg-navy border-0{% endif %}">{{ cat.titulo }}</a>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="col-lg-9">
+    <div class="card">
+      <div class="card-header d-flex flex-wrap gap-2 justify-content-between align-items-center">
+        <form class="d-flex gap-2" method="get">
+          <input name="q" value="{{ texto }}" class="form-control form-control-sm" placeholder="Buscar en {{ c.titulo|lower }}">
+          <select name="estado" class="form-select form-select-sm" onchange="this.form.submit()" style="width:140px">
+            <option value="">Todos</option><option value="1" {% if estado == '1' %}selected{% endif %}>Vigentes</option>
+            <option value="0" {% if estado == '0' %}selected{% endif %}>No vigentes</option></select>
+          <button class="btn btn-sm btn-outline-primary"><i class="bi bi-search"></i></button>
+        </form>
+        <a href="{{ url_for('admin.catalogo_form', clave=clave) }}" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg"></i> Nuevo</a>
+      </div>
+      <div class="table-responsive"><table class="table table-rs">
+        <thead><tr>{% for campo, titulo in c.columnas %}<th>{{ titulo }}</th>{% endfor %}<th>Estado</th><th></th></tr></thead>
+        <tbody>{% for o in lista %}
+          <tr class="{% if not o.estado %}text-suave{% endif %}">{% for campo, titulo in c.columnas %}<td class="{{ 'mono' if campo == 'codigo' else '' }}">{{ celda(o[campo]) }}</td>{% endfor %}
+            <td>{% if o.estado %}<span class="badge-estado badge-success">Vigente</span>{% else %}<span class="badge-estado badge-secondary">No vigente</span>{% endif %}</td>
+            <td class="text-end text-nowrap"><a href="{{ url_for('admin.catalogo_form', clave=clave, id_reg=o[pk]) }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
+              <form method="post" action="{{ url_for('admin.catalogo_estado', clave=clave, id_reg=o[pk]) }}" class="d-inline">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-sm {{ 'btn-outline-danger' if o.estado else 'btn-outline-success' }}" title="{{ 'Marcar no vigente' if o.estado else 'Reactivar' }}"><i class="bi bi-{{ 'slash-circle' if o.estado else 'arrow-counterclockwise' }}"></i></button></form></td></tr>
+        {% else %}<tr><td colspan="{{ c.columnas|length + 2 }}" class="text-center text-suave py-4">Sin registros.</td></tr>{% endfor %}</tbody>
+      </table></div>
+    </div>
+  </div>
+</div>
+{% endblock %}

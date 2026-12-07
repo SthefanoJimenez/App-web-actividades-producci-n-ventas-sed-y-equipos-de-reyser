@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% macro item(endpoint, icono, texto, prefijo=None) -%}
+  {% set activo = request.endpoint and request.endpoint.startswith(prefijo or endpoint) %}
+  <a class="nav-link {% if activo %}active{% endif %}" href="{{ url_for(endpoint) }}"><i class="bi bi-{{ icono }}"></i>{{ texto }}</a>
+{%- endmacro %}
+{% block cuerpo %}
+<aside class="rs-sidebar">
+  <div class="marca">
+    <small>{{ cfg.EMPRESA.split(' S.R.L')[0]|upper }}</small>
+    <div>Registro SED y Equipos</div>
+  </div>
+  <nav class="nav flex-column">
+    {% if current_user.rol.nombre == 'TECNICO_CAMPO' %}
+      {{ item('campo.menu', 'phone', 'Vista de campo', 'campo.') }}
+    {% else %}
+      {{ item('main.resumen', 'grid-1x2', 'Resumen del periodo') }}
+    {% endif %}
+    {% if puede('revision') %}{{ item('revision.bandeja', 'inbox', 'Registros pendientes', 'revision.') }}{% endif %}
+    {% if puede('consulta') %}{{ item('consulta.actividades', 'search', 'Consulta de actividades', 'consulta.') }}{% endif %}
+    {% if puede('valorizacion') %}
+      {{ item('produccion.valorizacion', 'cash-coin', 'Valorización', 'produccion.valorizacion') }}
+      {{ item('produccion.consolidacion', 'collection', 'Consolidación', 'produccion.consolid') }}
+    {% endif %}
+    {% if puede('exportar') %}{{ item('produccion.expedientes', 'folder2-open', 'Expedientes y exportación', 'produccion.exp') }}{% endif %}
+    {% if puede('indicadores') %}{{ item('indicadores.tablero', 'graph-up', 'Indicadores', 'indicadores.') }}{% endif %}
+    {% if puede('ordenes') or puede('catalogos') or puede('usuarios') or puede('bitacora') %}
+      <div class="grupo">Administración</div>
+      {% if puede('ordenes') %}{{ item('admin.ordenes', 'clipboard-check', 'Órdenes de mantenimiento', 'admin.orden') }}{% endif %}
+      {% if puede('catalogos') %}{{ item('admin.catalogos', 'journal-bookmark', 'Catálogos', 'admin.catalogo') }}{% endif %}
+      {% if puede('usuarios') %}{{ item('admin.usuarios', 'people', 'Usuarios y perfiles', 'admin.usuario') }}{% endif %}
+      {% if puede('bitacora') %}{{ item('admin.bitacora', 'shield-check', 'Bitácora de operaciones', 'admin.bitacora') }}{% endif %}
+    {% endif %}
+  </nav>
+  <div class="pie">
+    <div class="d-flex align-items-center gap-2 mb-2">
+      <span class="avatar">{{ current_user.iniciales }}</span>
+      <div class="lh-sm"><div class="text-white fw-semi small">{{ current_user.nombre_corto }}</div>
+        <div style="font-size:.72rem;color:#8fb0d8">{{ current_user.cargo or current_user.rol.etiqueta }}</div></div>
+    </div>
+    <div class="d-flex gap-3 small">
+      <a href="{{ url_for('auth.cambiar_clave') }}" class="text-white-50"><i class="bi bi-key"></i> Clave</a>
+      <form method="post" action="{{ url_for('auth.logout') }}" class="m-0">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-link p-0 text-white-50 small text-decoration-none"><i class="bi bi-box-arrow-left"></i> Cerrar sesión</button>
+      </form>
+    </div>
+  </div>
+</aside>
+<div class="rs-velo"></div>
+<div class="rs-main">
+  <header class="rs-topbar">
+    <button class="btn btn-sm btn-outline-secondary d-lg-none" data-toggle-sidebar aria-label="Menú"><i class="bi bi-list"></i></button>
+    <span class="titulo">{{ cfg.CLIENTE }}</span>
+    <span class="chip d-none d-sm-inline">{{ cfg.SEDE }} · SED</span>
+    <span class="ms-auto small text-suave d-none d-md-inline"><i class="bi bi-cloud-check"></i> <span data-estado-red>En línea</span></span>
+    <span class="avatar" title="{{ current_user.nombre_completo }}">{{ current_user.iniciales }}</span>
+  </header>
+  <main class="rs-contenido">
+    {% include "partials/_flash.html" %}
+    {% block contenido %}{% endblock %}
+  </main>
+  <footer class="rs-footer">{{ cfg.EMPRESA }} · Plataforma de registro de actividades, evidencias y producción del área de SED y Equipos{% if cfg.CONTRATO %} · Contrato {{ cfg.CONTRATO }}{% endif %}</footer>
+</div>
+{% endblock %}

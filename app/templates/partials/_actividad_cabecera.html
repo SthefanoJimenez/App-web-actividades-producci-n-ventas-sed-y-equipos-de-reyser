@@ -1,0 +1,10 @@
+<div class="card mb-3"><div class="card-body d-flex flex-wrap gap-3 justify-content-between align-items-start">
+  <div>
+    <div class="d-flex gap-2 align-items-center mb-1">{{ act.estado|estado_act }}<span class="eyebrow">{{ act.codigo }}</span></div>
+    <h1 class="h4 fw-bold mb-1">Orden {{ act.orden.numero }} <span class="text-suave fw-normal fs-6">· {{ act.subestacion.denominacion }}</span></h1>
+    <div class="small text-suave"><i class="bi bi-lightning"></i> {{ act.subestacion.codigo }} · {{ act.subestacion.potencia_kva|num(0) }} kVA ·
+      Alimentador {{ act.subestacion.alimentador or '—' }} · {{ act.subestacion.sector }} · {{ act.orden.tipo_trabajo.nombre }}</div>
+    <div class="small text-suave"><i class="bi bi-people"></i> {{ act.orden.cuadrilla or '—' }} · Registró {{ act.registrador.nombre_completo }}
+      · Programada {{ act.orden.fecha_programada|fecha }} {{ act.orden.turno or '' }}</div>
+  </div>
+</div></div>

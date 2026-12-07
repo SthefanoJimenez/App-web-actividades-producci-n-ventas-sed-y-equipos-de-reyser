@@ -1,0 +1,38 @@
+{% extends "layout_campo.html" %}
+{% block titulo %}{{ act.orden.numero }}{% endblock %}
+{% block volver %}<a href="{{ url_for('campo.bandeja') }}" class="text-white fs-4"><i class="bi bi-arrow-left"></i></a>{% endblock %}
+{% block titulo_campo %}Detalle de la actividad{% endblock %}
+{% block contenido %}
+{% include "campo/_cabecera_act.html" %}
+<div class="card mb-3"><div class="card-body">
+  <dl class="row dl-rs mb-0">
+    <dt class="col-12">Dirección</dt><dd class="col-12">{{ act.subestacion.direccion or '—' }}</dd>
+    <dt class="col-6">Fecha programada</dt><dd class="col-6">{{ act.orden.fecha_programada|fecha }}</dd>
+    <dt class="col-6">Ventana</dt><dd class="col-6">{{ act.orden.turno or '—' }}</dd>
+    <dt class="col-6">Alimentador</dt><dd class="col-6">{{ act.subestacion.alimentador or '—' }}</dd>
+    <dt class="col-6">Tensión</dt><dd class="col-6">{{ act.subestacion.nivel_tension or '—' }}</dd>
+  </dl>
+</div></div>
+<div class="eyebrow mb-2">Avance del registro</div>
+<div class="card mb-3">
+  {% for n, nombre, desc, endpoint in pasos %}
+    {% set ok = comp.paso_ok(n) if n < 5 else comp.completo %}
+    {% set bloqueado = n == 5 and not comp.completo %}
+    <a href="{{ url_for(endpoint, id_actividad=act.id_actividad) }}" class="regla {% if not ok %}no{% endif %}">
+      {% if bloqueado %}<i class="bi bi-lock-fill text-suave"></i>{% elif ok %}<i class="bi bi-check-circle-fill text-success"></i>{% else %}<i class="bi bi-circle text-warning"></i>{% endif %}
+      <div class="flex-grow-1"><div class="fw-semi">{{ n }}. {{ nombre }}</div>
+        <div class="small text-suave">{% if bloqueado %}Requiere los cuatro pasos anteriores{% else %}{{ desc }}{% endif %}</div>
+        {% if n < 5 and not ok %}<div class="small text-warning-emphasis">{{ comp.pendientes_paso(n) }} elemento(s) pendiente(s)</div>{% endif %}
+      </div>
+      <i class="bi bi-chevron-right text-suave"></i>
+    </a>
+  {% endfor %}
+</div>
+{% if act.editable %}
+  {% set sig = namespace(ep=pasos[4][3]) %}
+  {% for n, _, _, ep in pasos|reverse %}{% if n < 5 and not comp.paso_ok(n) %}{% set sig.ep = ep %}{% endif %}{% endfor %}
+  <a href="{{ url_for(sig.ep, id_actividad=act.id_actividad) }}" class="btn btn-primary w-100 btn-campo">Continuar el registro <i class="bi bi-arrow-right"></i></a>
+{% else %}
+  <a href="{{ url_for('consulta.ficha', id_actividad=act.id_actividad) }}" class="btn btn-outline-primary w-100 btn-campo">Ver ficha completa</a>
+{% endif %}
+{% endblock %}

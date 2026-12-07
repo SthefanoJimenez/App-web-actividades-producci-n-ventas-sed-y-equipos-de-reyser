@@ -1,0 +1,68 @@
+{% extends "layout_campo.html" %}
+{% block titulo %}Paso 1 · Seguridad{% endblock %}
+{% block volver %}<a href="{{ url_for('campo.detalle', id_actividad=act.id_actividad) }}" class="text-white fs-4"><i class="bi bi-arrow-left"></i></a>{% endblock %}
+{% block titulo_campo %}Documentación de seguridad{% endblock %}
+{% block contenido %}
+{% include "partials/_pasos.html" %}
+{% include "campo/_cabecera_act.html" %}
+{% set r = comp.reglas[0] %}
+{% if not r.ok %}
+<div class="aviso aviso-alerta mb-3"><i class="bi bi-shield-exclamation"></i>
+  <div>Sin esta documentación no se habilita el envío del registro (RN-02).<br><b>{{ r.detalle }}</b></div></div>
+{% else %}
+<div class="aviso aviso-ok mb-3"><i class="bi bi-shield-check"></i><div>Documentación de seguridad completa.</div></div>
+{% endif %}
+<form method="post" enctype="multipart/form-data">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <fieldset {% if not act.editable %}disabled{% endif %}>
+  <div class="card mb-3">
+    <div class="card-header">Participantes de la charla de 5 minutos <span class="text-danger">*</span></div>
+    <div class="card-body">
+      <p class="small text-suave">Marque a los integrantes habilitados de {{ act.orden.cuadrilla }} que participan del trabajo. Deben coincidir con los firmantes de la charla (RN-03).</p>
+      {% for u in integrantes %}
+        <div class="d-flex align-items-center gap-2 py-2 {% if not loop.last %}border-bottom{% endif %}">
+          <input class="form-check-input mt-0" type="checkbox" name="participantes" value="{{ u.id_usuario }}" id="p{{ u.id_usuario }}"
+                 {% if u.id_usuario in seleccionados %}checked{% endif %}>
+          <label for="p{{ u.id_usuario }}" class="flex-grow-1"><span class="fw-semi">{{ u.nombre_completo }}</span>
+            <span class="d-block small text-suave">{{ u.matricula or '' }} {{ u.cargo or '' }}</span></label>
+          <input class="form-control form-control-sm" style="max-width:160px;min-height:38px" name="funcion_{{ u.id_usuario }}"
+                 placeholder="Función" value="{{ seleccionados.get(u.id_usuario) or '' }}" maxlength="60">
+        </div>
+      {% else %}
+        <p class="text-danger small mb-0">La cuadrilla no tiene integrantes activos.</p>
+      {% endfor %}
+    </div>
+  </div>
+  {% for t in tipos %}
+    {% set d = docs.get(t.id_tipo_doc) %}
+    <div class="card mb-3">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span>{{ t.nombre }} {% if t.obligatorio %}<span class="text-danger">*</span>{% endif %}</span>
+        {% if d and d.ruta_archivo %}<span class="badge-estado badge-success">Adjunto verificado</span>
+        {% elif d %}<span class="badge-estado badge-warning">Falta el archivo</span>
+        {% else %}<span class="badge-estado badge-secondary">Pendiente</span>{% endif %}
+      </div>
+      <div class="card-body">
+        {% if t.norma_referencia %}<div class="small text-suave mb-2">{{ t.norma_referencia }}</div>{% endif %}
+        <div class="row g-2">
+          <div class="col-sm-6"><label class="form-label small">Código del formato</label>
+            <input class="form-control" name="codigo_{{ t.id_tipo_doc }}" value="{{ d.codigo_formato if d else '' }}" maxlength="40" placeholder="FOR-SST-000"></div>
+          <div class="col-sm-6"><label class="form-label small">Fecha y hora</label>
+            <input class="form-control" type="datetime-local" name="fecha_{{ t.id_tipo_doc }}" value="{{ d.fecha_hora|dtlocal if d else '' }}"></div>
+        </div>
+        <label class="zona-archivo mt-3 d-block">
+          <input type="file" name="archivo_{{ t.id_tipo_doc }}" accept="application/pdf,image/*" class="d-none">
+          <i class="bi bi-cloud-arrow-up fs-4 d-block"></i>
+          <span class="small">{% if d and d.ruta_archivo %}Reemplazar el formato firmado{% else %}Adjuntar el formato firmado (PDF o foto){% endif %}</span>
+          <span class="d-block small fw-semi" data-nombre></span>
+        </label>
+        {% if d and d.ruta_archivo %}
+          <a class="small d-inline-block mt-2" href="{{ url_for('main.archivo_documento', id_documento=d.id_documento) }}" target="_blank"><i class="bi bi-paperclip"></i> {{ d.nombre_archivo }}</a>
+        {% endif %}
+      </div>
+    </div>
+  {% endfor %}
+  </fieldset>
+  {% include "campo/_botones_paso.html" %}
+</form>
+{% endblock %}

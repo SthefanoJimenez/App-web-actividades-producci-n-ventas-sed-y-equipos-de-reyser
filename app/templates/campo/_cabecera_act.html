@@ -1,0 +1,15 @@
+<div class="card mb-3"><div class="card-body py-3">
+  <div class="d-flex justify-content-between align-items-start">
+    <span class="eyebrow">{{ act.orden.numero }}</span>{{ act.estado|estado_act }}
+  </div>
+  <div class="fw-bold">{{ act.subestacion.codigo }} · {{ act.subestacion.denominacion }}</div>
+  <div class="small text-suave">{{ act.subestacion.potencia_kva|num(0) }} kVA · {{ act.orden.tipo_trabajo.nombre }} · {{ act.orden.cuadrilla }}</div>
+  {% if act.estado == 'OBSERVADO' and act.observacion_pendiente %}
+    <div class="aviso aviso-error mt-2 small"><i class="bi bi-chat-left-text"></i>
+      <div><b>Observación — {{ act.observacion_pendiente.tipo.nombre }}:</b> {{ act.observacion_pendiente.descripcion }}
+      <div class="text-suave">{{ act.observacion_pendiente.usuario.nombre_corto }} · {{ act.observacion_pendiente.fecha_recepcion|fechahora }}</div></div></div>
+  {% endif %}
+  {% if not act.editable %}
+    <div class="aviso aviso-info mt-2 small"><i class="bi bi-lock"></i><div>Registro enviado: solo lectura (RN-07).</div></div>
+  {% endif %}
+</div></div>

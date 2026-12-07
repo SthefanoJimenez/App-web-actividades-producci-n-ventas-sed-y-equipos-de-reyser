@@ -1,0 +1,45 @@
+{% extends "layout_escritorio.html" %}
+{% block titulo %}Revisión {{ act.orden.numero }}{% endblock %}
+{% block contenido %}
+<div class="small mb-2"><a href="{{ url_for('revision.bandeja') }}"><i class="bi bi-arrow-left"></i> Registros pendientes</a></div>
+{% include "partials/_actividad_cabecera.html" %}
+{% if act.estado == 'ENVIADO' %}
+<div class="card mb-3 border-primary-subtle">
+  <div class="card-body">
+    <div class="row g-3 align-items-start">
+      <div class="col-lg-4">
+        <div class="eyebrow mb-1">Verificación automática</div>
+        {% set contenido = comp.reglas|rejectattr('codigo','equalto','RV-08')|list %}
+        {% set fallas = contenido|rejectattr('ok')|list %}
+        {% if not fallas %}<div class="aviso aviso-ok"><i class="bi bi-check2-circle"></i><div>Las 7 reglas de contenido se cumplen.</div></div>
+        {% else %}<div class="aviso aviso-error"><i class="bi bi-x-circle"></i><div>{% for r in fallas %}<div>{{ r.codigo }} · {{ r.detalle }}</div>{% endfor %}</div></div>{% endif %}
+      </div>
+      <div class="col-lg-4">
+        <form method="post" action="{{ url_for('revision.decidir', id_actividad=act.id_actividad) }}"
+              data-confirmar="¿Aprobar el registro? Quedará disponible para la valorización.">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="decision" value="aprobar">
+          <label class="form-label small fw-semi">Comentario (opcional)</label>
+          <input name="comentario" class="form-control form-control-sm mb-2" maxlength="400">
+          <button class="btn btn-success w-100"><i class="bi bi-check-lg"></i> Aprobar expediente</button>
+        </form>
+      </div>
+      <div class="col-lg-4">
+        <form method="post" action="{{ url_for('revision.decidir', id_actividad=act.id_actividad) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="decision" value="observar">
+          <label class="form-label small fw-semi">Motivo de la observación <span class="text-danger">*</span></label>
+          <select name="id_tipo_observacion" class="form-select form-select-sm mb-2" required>
+            <option value="">Seleccione…</option>{% for t in tipos_obs %}<option value="{{ t.id_tipo_observacion }}">{{ t.nombre }}</option>{% endfor %}</select>
+          <textarea name="detalle" class="form-control form-control-sm mb-2" rows="2" maxlength="400" required placeholder="Detalle para la cuadrilla (RN-08)"></textarea>
+          <button class="btn btn-outline-danger w-100"><i class="bi bi-arrow-return-left"></i> Observar y devolver</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% else %}
+<div class="aviso aviso-info mb-3"><i class="bi bi-info-circle"></i><div>Este registro está en estado <b>{{ act.estado|lower }}</b>; no admite decisión de revisión.</div></div>
+{% endif %}
+{% include "partials/_actividad_detalle.html" %}
+{% endblock %}

@@ -1,0 +1,37 @@
+{% extends "layout_escritorio.html" %}
+{% block titulo %}{{ 'Editar' if u.id_usuario else 'Nuevo' }} usuario{% endblock %}
+{% set v = datos or {} %}
+{% macro val(campo) %}{{ v.get(campo) if datos else (u[campo] or '') }}{% endmacro %}
+{% block contenido %}
+<div class="small mb-2"><a href="{{ url_for('admin.usuarios') }}"><i class="bi bi-arrow-left"></i> Usuarios y perfiles</a></div>
+<form method="post" class="card" style="max-width:820px" autocomplete="off">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="card-header">{{ 'Editar usuario: ' ~ u.nombre_completo if u.id_usuario else 'Nuevo usuario' }}</div>
+  <div class="card-body row g-3">
+    <div class="col-md-6"><label class="form-label">Nombres *</label><input name="nombres" class="form-control" value="{{ val('nombres') }}" maxlength="80" required></div>
+    <div class="col-md-6"><label class="form-label">Apellidos *</label><input name="apellidos" class="form-control" value="{{ val('apellidos') }}" maxlength="80" required></div>
+    <div class="col-md-4"><label class="form-label">DNI *</label><input name="dni" class="form-control" value="{{ val('dni') }}" pattern="[0-9]{8}" maxlength="8" inputmode="numeric" required></div>
+    <div class="col-md-4"><label class="form-label">Usuario *</label><input name="usuario" class="form-control" value="{{ val('usuario') }}" maxlength="40" required autocapitalize="none"></div>
+    <div class="col-md-4"><label class="form-label">Matrícula</label><input name="matricula" class="form-control" value="{{ val('matricula') }}" maxlength="20"></div>
+    <div class="col-md-6"><label class="form-label">Correo institucional</label><input name="correo" type="email" class="form-control" value="{{ val('correo') }}" maxlength="120"></div>
+    <div class="col-md-6"><label class="form-label">Cargo</label><input name="cargo" class="form-control" value="{{ val('cargo') }}" maxlength="60"></div>
+    {% set rol_sel = (v.get('id_rol')|int if datos else u.id_rol) %}
+    <div class="col-md-6"><label class="form-label">Perfil *</label><select name="id_rol" id="id_rol" class="form-select" required><option value="">Seleccione…</option>
+      {% for r in roles %}<option value="{{ r.id_rol }}" data-nombre="{{ r.nombre }}" {% if r.id_rol == rol_sel %}selected{% endif %}>{{ r.etiqueta }}</option>{% endfor %}</select>
+      <div class="form-text">{% for r in roles %}<b>{{ r.etiqueta }}:</b> {{ r.descripcion }}<br>{% endfor %}</div></div>
+    {% set cuad_sel = (v.get('id_cuadrilla')|int if datos and v.get('id_cuadrilla') else u.id_cuadrilla) %}
+    <div class="col-md-6" id="caja-cuadrilla"><label class="form-label">Cuadrilla</label><select name="id_cuadrilla" class="form-select"><option value="">Sin cuadrilla</option>
+      {% for c in cuadrillas %}<option value="{{ c.id_cuadrilla }}" {% if c.id_cuadrilla == cuad_sel %}selected{% endif %}>{{ c }}</option>{% endfor %}</select>
+      <div class="form-text">El técnico solo ve las actividades de su cuadrilla (RN-12).</div></div>
+    <div class="col-md-6"><label class="form-label">{{ 'Nueva contraseña (dejar vacío para mantener)' if u.id_usuario else 'Contraseña inicial *' }}</label>
+      <div class="input-group"><input name="contrasena" id="contrasena" type="password" class="form-control" minlength="8" autocomplete="new-password" {% if not u.id_usuario %}required{% endif %}>
+        <button class="btn btn-outline-secondary" type="button" data-ver-clave="contrasena"><i class="bi bi-eye"></i></button></div>
+      <div class="form-text">Se almacena cifrada con BCrypt (RNF-08).</div></div>
+    <div class="col-md-6 d-flex align-items-end"><div class="form-check form-switch">
+      <input class="form-check-input" type="checkbox" name="estado" id="estado" value="1" {% if (v.get('estado') if datos else u.estado) %}checked{% endif %}>
+      <label class="form-check-label" for="estado">Cuenta activa</label></div></div>
+  </div>
+  <div class="card-footer bg-white d-flex gap-2"><button class="btn btn-primary"><i class="bi bi-save"></i> Guardar usuario</button>
+    <a href="{{ url_for('admin.usuarios') }}" class="btn btn-outline-secondary">Cancelar</a></div>
+</form>
+{% endblock %}

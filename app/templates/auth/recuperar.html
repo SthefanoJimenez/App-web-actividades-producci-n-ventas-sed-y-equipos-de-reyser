@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block titulo %}Recuperar contraseña{% endblock %}
+{% block cuerpo %}
+<div class="login-fondo"><div class="flex-grow-1 d-flex align-items-center justify-content-center p-3">
+  <div class="card login-card"><div class="card-body p-4">
+    <h1 class="h5 fw-bold"><i class="bi bi-key"></i> Recuperar contraseña</h1>
+    <p class="text-suave">Por seguridad, el restablecimiento lo realiza el administrador del sistema desde el módulo
+      <b>Usuarios y perfiles</b>. Comuníquese con él indicando su usuario y DNI; recibirá una contraseña temporal
+      que podrá cambiar al ingresar.</p>
+    <a href="{{ url_for('auth.login') }}" class="btn btn-primary w-100">Volver al inicio de sesión</a>
+  </div></div>
+</div></div>
+{% endblock %}

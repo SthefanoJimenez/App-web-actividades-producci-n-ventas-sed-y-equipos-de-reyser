@@ -1,0 +1,75 @@
+{% extends "layout_escritorio.html" %}
+{% from "partials/_macros.html" import kpi as tarjeta %}
+{% block titulo %}Resumen del periodo{% endblock %}
+{% block contenido %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3 encabezado-pagina">
+  <div><div class="eyebrow">Sistema de gestión técnica › {{ current_user.rol.etiqueta }}</div>
+    <h1>Resumen del periodo</h1><p>{{ periodo|periodo }} · Producción y mantenimiento para sustento a {{ cfg.CLIENTE }}</p></div>
+  <div class="d-flex gap-2">
+    {% if puede('consulta') %}<a href="{{ url_for('consulta.exportar_csv') }}" class="btn btn-outline-primary btn-sm"><i class="bi bi-download"></i> Exportar actividades</a>{% endif %}
+    {% if puede('revision') %}<a href="{{ url_for('revision.bandeja') }}" class="btn btn-primary btn-sm"><i class="bi bi-check2-square"></i> Revisar registros</a>{% endif %}
+  </div>
+</div>
+<div class="row g-3 mb-3">
+  <div class="col-6 col-xl-3">{{ tarjeta('Actividades del periodo', kpi.ejecutadas, 'clipboard-data', '', 'Ejecutadas y enviadas en el mes') }}</div>
+  <div class="col-6 col-xl-3">{{ tarjeta('Pendientes de revisión', kpi.pendientes, 'hourglass-split', 'alerta', 'En espera de validación técnica') }}</div>
+  <div class="col-6 col-xl-3">{{ tarjeta('Observadas', kpi.observadas, 'exclamation-circle', 'error', 'Requieren subsanación de la cuadrilla') }}</div>
+  <div class="col-6 col-xl-3">{{ tarjeta('Expedientes remitidos', kpi.remitidos, 'send-check', 'ok', 'Entregados a ' ~ cfg.CLIENTE) }}</div>
+</div>
+{% if kpi.sin_cuadrilla and puede('ordenes') %}
+<div class="aviso aviso-alerta mb-3"><i class="bi bi-people"></i><div>Hay <b>{{ kpi.sin_cuadrilla }}</b> orden(es) sin cuadrilla asignada.
+  <a href="{{ url_for('admin.ordenes', estado='PROGRAMADA') }}">Asignar ahora</a></div></div>
+{% endif %}
+<div class="row g-3">
+  <div class="col-xl-8">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Actividades recientes enviadas por las cuadrillas</span>
+        {% if puede('consulta') %}<a href="{{ url_for('consulta.actividades') }}" class="small">Ver todas</a>{% endif %}
+      </div>
+      <div class="table-responsive">
+        <table class="table table-rs">
+          <thead><tr><th>Código SED</th><th>Cuadrilla / responsable</th><th>Fecha</th><th>Tipo de trabajo</th><th>Estado</th><th></th></tr></thead>
+          <tbody>
+          {% for a in recientes %}
+            <tr>
+              <td><b class="text-nowrap">{{ a.subestacion.codigo }}</b><div class="small text-suave">{{ a.subestacion.alimentador or '' }} {{ a.subestacion.tipo_estructura or '' }}</div></td>
+              <td><div class="fw-semi">{{ a.orden.cuadrilla or '—' }}</div><div class="small text-suave">{{ a.registrador.nombre_corto }}</div></td>
+              <td class="small">{{ (a.fecha_envio or a.fecha_registro)|fechahora }}</td>
+              <td class="small">{{ a.orden.tipo_trabajo.nombre }}</td>
+              <td class="text-nowrap">{{ a.estado|estado_act }}</td>
+              <td class="text-end text-nowrap">
+                {% if a.estado == 'ENVIADO' and puede('revision') %}
+                  <a href="{{ url_for('revision.revisar', id_actividad=a.id_actividad) }}" class="btn btn-sm btn-primary">Revisar</a>
+                {% else %}
+                  <a href="{{ url_for('consulta.ficha', id_actividad=a.id_actividad) }}" class="btn btn-sm btn-outline-primary">Detalle</a>
+                {% endif %}
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="7" class="text-center text-suave py-4">No hay actividades en curso.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-4">
+    <div class="card h-100">
+      <div class="card-header">Trazabilidad de remisión a {{ cfg.CLIENTE }}</div>
+      <div class="card-body">
+        {% for e in expedientes %}
+          <div class="border rounded-3 p-3 mb-2 {% if e.estado == 'GENERADO' %}bg-warning-subtle{% endif %}">
+            <div class="d-flex justify-content-between"><span class="eyebrow">{{ e.codigo }}</span><span class="small text-suave">{{ e.periodo|periodo }}</span></div>
+            <div class="fw-bold">{{ e.actividades|length }} actividades · {{ e.importe_total|soles }}</div>
+            <div class="d-flex justify-content-between align-items-center mt-1">{{ e.estado|estado_exp }}
+              <span class="small text-suave">{{ e.fecha_remision|fecha if e.fecha_remision else 'Sin remitir' }}</span></div>
+          </div>
+        {% else %}
+          <p class="text-suave small mb-0">Aún no se han generado expedientes.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
