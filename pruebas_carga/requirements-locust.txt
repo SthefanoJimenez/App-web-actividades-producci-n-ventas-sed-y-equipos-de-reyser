@@ -1,0 +1,2 @@
+# Solo para las pruebas de carga (no se instala en el servidor de producción)
+locust>=2.30
